@@ -2,6 +2,22 @@
 
 All notable changes to ZoorceCode are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `net9.0` support across the twelve aggregate Web UI modules while retaining `net10.0`; the optional SignalR adapter remains separate and net10-only.
+- Native `IHtmlContent` composition for shared dropdown actions, preserving host Razor links and forms.
+- Optional wizard snapshot visibility for conditional flows, preserving panel DOM while updating eligible navigation, numbering and finish detection.
+
+### Fixed
+
+- Shared layouts now import MVC tag helpers so asset version declarations emit content hashes during package upgrades.
+- Cards preserve nested controls' native keyboard/click behavior and activate only their own interactive surface.
+- Dialog focus trapping includes native form controls, skips hidden content and preserves opener restoration without repeated-close focus changes.
+- Dropdown keyboard activation runs native actions once and preserves expanded state when opening another menu.
+- Boolean field state attributes serialize valid ARIA values; theme storage failures retain an operational UI and a single shared lifecycle event.
+
 ## [v1.4.0] - 2026-11-13
 
 ### Added
