@@ -1,6 +1,7 @@
 (() => {
   const emit = (root, name, detail = {}) => root.dispatchEvent(new CustomEvent("zoorce:" + name, { bubbles: true, detail: { id: root.id, ...detail } }));
-  const focusables = root => [...root.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')];
+  const focusables = root => [...root.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')]
+    .filter(item => !item.closest('[hidden]') && item.getAttribute('aria-disabled') !== 'true');
   const closeMenus = except => document.querySelectorAll('[data-z-dropdown-menu]').forEach(root => {
     if (root === except) return;
     root.querySelector('[data-z-menu-popover]')?.setAttribute('hidden', '');
@@ -40,12 +41,29 @@
     });
     root.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         open(false);
         trigger.focus();
+        return;
       }
       if (event.key === 'ArrowDown' && event.target === trigger) {
         event.preventDefault();
         open(true);
+        return;
+      }
+      if (popover.hidden) return;
+      const item = event.target.closest('[role="menuitem"]');
+      const entries = focusables(popover);
+      const index = entries.indexOf(item);
+      if (index < 0) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        item.click();
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? entries.length - 1
+          : (index + (event.key === 'ArrowDown' ? 1 : -1) + entries.length) % entries.length;
+        entries[next].focus();
       }
     });
   });
