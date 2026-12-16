@@ -116,9 +116,18 @@
   document.querySelectorAll('[data-z-fab]').forEach(button => button.addEventListener('click', () => emit(button, 'fab:activate')));
   document.querySelectorAll('[data-z-progress-button]').forEach(button => button.addEventListener('click', () => emit(button, 'progress-button:activate')));
   document.querySelectorAll('[data-z-card]').forEach(card => {
+    if (card.getAttribute('role') !== 'button') return;
     const activate = () => emit(card, 'card:activate');
-    card.addEventListener('click', activate);
-    card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); } });
+    card.addEventListener('click', event => {
+      if (event.defaultPrevented) return;
+      const control = event.target.closest?.('a,button,input,select,textarea,label,form,[role="button"],[role="menuitem"],[contenteditable="true"]');
+      if (control && control !== card) return;
+      activate();
+    });
+    card.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.target !== card) return;
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
+    });
   });
 
   document.querySelectorAll('[data-z-component-dialog]').forEach(root => {
