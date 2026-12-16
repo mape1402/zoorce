@@ -633,3 +633,4 @@ html.z-diagram-focus-active, body.z-diagram-focus-active { overflow: hidden; }.z
 .z-native-chart-sankey-node { stroke: var(--z-surface); stroke-width: 1; }
 .z-native-chart-gantt { fill-opacity: .86; }
 .z-native-chart-gantt-progress { fill: color-mix(in srgb, var(--z-text) 28%, transparent); pointer-events: none; }
+.z-wizard [data-z-wizard-step][hidden] { display: none !important; }

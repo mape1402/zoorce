@@ -146,3 +146,12 @@ For a contained workflow, independently set `PanelHeaderMode` (`Full`, `Title`, 
 `ZoorceDialog` is composable rather than prescriptive: `HeaderMode` supports `Standard`, `Compact`, and `None`; `Header` replaces the generated visual header; `ShowCloseButton` controls the dismiss action; and `BodyPadding` supports `Default`, `Compact`, and `None`. `FixedHeight` reserves a stable dialog surface and makes overflowing body content scroll instead of resizing the overlay; omit it for naturally sized dialogs. Keep a `Title` even with `HeaderMode.None`, because it remains the dialog's accessible name. A dense wizard dialog normally uses a headerless, padding-free Dialog together with a wizard using hidden panel headers and compact spacing.
 
 Native `input`, `select`, and `textarea` elements placed directly inside a `z-form-field` in a wizard panel receive the wizard's token-driven control surface, including hover, focus, validation, and light/dark-theme contrast. Existing Zoorce form components retain their own styles.
+
+Conditional wizard flows can call `applySnapshot({ steps: [{ id: "members", isVisible: false }] })`.
+`ZoorceWizardStepSnapshot.IsVisible` is optional; omission preserves visibility.
+Hidden steps retain their panel/form DOM and are omitted from rail keyboard/footer
+navigation, progress numbering and finish detection. Restoring visibility reuses
+entered values. A snapshot hiding every step is rejected atomically. If a snapshot
+hides the current step, pass a visible `currentStepId`; otherwise the first visible
+step becomes current. Visibility describes host workflow eligibility, not security
+authorization; the host must still validate native requests and forward transitions.
