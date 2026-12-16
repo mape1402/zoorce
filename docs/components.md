@@ -2,6 +2,13 @@
 
 ## Foundation and layout
 
+`ZoorceDropdownMenuOptions.Content` optionally accepts host-rendered Razor entries
+instead of `Items`. This keeps native POST forms, anti-forgery fields and domain
+attributes intact while the shared menu owns its trigger, popover, outside-click
+and Escape behavior. Use `z-menu-item` and `role="menuitem"` on entry actions;
+keep native submit buttons inside their forms. Supply encoded Razor content rather
+than constructing raw HTML from user strings. Existing item-based menus are unchanged.
+
 `Zoorce.Web.UI.Foundation` contains reusable progress bars (linear and circular), skeletons, wait dialog/spinner, confirmation dialog, generic dialog, toast region, buttons, progress buttons, floating actions, speed dial, dropdown menus, avatars, badges, cards, message surfaces, chips, drawers, and notification centers. `Zoorce.Web.UI.Layout` composes those primitives into a semantic application shell; sidebar navigation, top bar, user menu, command palette, layout regions, and resizable split panes remain separately reusable components.
 
 `ZoorceDrawer` is a focus-managed modal surface with typed placement (`Start`, `End`, `Top`, `Bottom`), standard size tokens and an optional fixed CSS size. It keeps body and footer host-defined. `ZoorceNotificationCenter` owns its unread count, all/unread filter, item read state, close-on-outside-click behavior, item hover/focus treatment, and bubbling notification events. Its default trigger is a bell; `TriggerIcon` may replace it, and `ItemTemplate` may render the contents of each item while the component keeps each item's wrapper, filtering and read state. A template can emit `data-z-notification-action` when it needs the standard action event.
