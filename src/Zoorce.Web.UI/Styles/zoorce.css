@@ -71,6 +71,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .z-brand-mark { display: grid; width: 36px; height: 36px; place-items: center; flex: 0 0 36px; border: 1px solid color-mix(in srgb, var(--z-primary) 70%, transparent); border-radius: 11px; background: linear-gradient(135deg, var(--z-primary), color-mix(in srgb, var(--z-primary) 80%, var(--z-surface))); box-shadow: 0 8px 18px color-mix(in srgb, var(--z-glow) 70%, transparent); color: var(--z-primary-foreground); font-family: Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; font-size: 15px; font-weight: 800; letter-spacing: -.055em; line-height: 1; text-rendering: geometricPrecision; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 .z-brand-copy { display: grid; line-height: 1.12; }
 .z-brand-copy strong { color: var(--z-sidebar-text); font-size: 15px; letter-spacing: -.02em; }
+.z-brand-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
 .z-brand-copy small { margin-top: 3px; color: var(--z-sidebar-muted); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
 .z-icon-button.z-sidebar-close { display: none; margin-left: auto; }
 .z-nav { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--z-nav-panel-padding); scrollbar-color: color-mix(in srgb, var(--z-primary) 35%, transparent) transparent; scrollbar-width: thin; }

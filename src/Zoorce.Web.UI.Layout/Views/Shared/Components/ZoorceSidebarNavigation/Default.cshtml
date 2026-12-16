@@ -2,9 +2,28 @@
 @model Zoorce.Web.UI.Layout.Components.ZoorceSidebarNavigationModel
 <aside class="z-sidebar" id="zoorce-sidebar" data-z-sidebar aria-label="Primary navigation">
     <div class="z-sidebar-brand">
-        <a class="z-brand" href="/" aria-label="@Model.Shell.ApplicationName home">
-            <span class="z-brand-mark" aria-hidden="true">@Model.Shell.BrandMark</span>
-            <span class="z-brand-copy"><strong>@Model.Shell.ApplicationName</strong><small>Design system</small></span>
+        <a class="z-brand" href="@Url.Content(Model.Shell.HomeUrl)" aria-label="@Model.Shell.ApplicationName home">
+            <span class="z-brand-mark" aria-hidden="true">
+                @if (!string.IsNullOrWhiteSpace(Model.Shell.BrandImageUrl))
+                {
+                    <img src="@Url.Content(Model.Shell.BrandImageUrl)" alt="" />
+                }
+                else if (!string.IsNullOrWhiteSpace(Model.Shell.BrandIconCssClass))
+                {
+                    <i class="@Model.Shell.BrandIconCssClass"></i>
+                }
+                else
+                {
+                    @Model.Shell.BrandMark
+                }
+            </span>
+            <span class="z-brand-copy">
+                <strong>@Model.Shell.ApplicationName</strong>
+                @if (!string.IsNullOrWhiteSpace(Model.Shell.BrandSubtitle))
+                {
+                    <small>@Model.Shell.BrandSubtitle</small>
+                }
+            </span>
         </a>
         <button class="z-icon-button z-sidebar-close" type="button" data-z-sidebar-close aria-label="Close navigation">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
@@ -19,7 +38,24 @@
             ["ZoorceNavigationExpansion"] = Model.Shell.NavigationExpansion
         })
     </nav>
-    <div class="z-sidebar-footer"><div class="z-pro-status"><span class="z-pro-orb" aria-hidden="true"></span><span><strong>All systems ready</strong><small>99.99% availability</small></span></div></div>
+    @if (Model.Shell.ShowSidebarStatus)
+    {
+        <div class="z-sidebar-footer">
+            <div class="z-pro-status">
+                <span class="z-pro-orb" aria-hidden="true"></span>
+                <span>
+                    @if (!string.IsNullOrWhiteSpace(Model.Shell.SidebarStatusTitle))
+                    {
+                        <strong>@Model.Shell.SidebarStatusTitle</strong>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Shell.SidebarStatusDescription))
+                    {
+                        <small>@Model.Shell.SidebarStatusDescription</small>
+                    }
+                </span>
+            </div>
+        </div>
+    }
 </aside>
 <script>
     (() => {
