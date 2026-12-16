@@ -131,6 +131,7 @@
       emit(root, 'dialog:open');
     };
     const close = () => {
+      if (root.hidden) return;
       root.hidden = true;
       emit(root, 'dialog:close');
       opener?.focus();
@@ -144,10 +145,16 @@
     root.addEventListener('keydown', event => {
       if (event.key === 'Escape') close();
       if (event.key === 'Tab') {
-        const items = focusables(dialog);
+        const items = [...dialog.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+          .filter(item => item.tabIndex >= 0 && !item.closest('[hidden],[inert]') && item.getClientRects().length > 0 && getComputedStyle(item).visibility !== 'hidden');
         if (!items.length) { event.preventDefault(); return; }
         const first = items[0];
         const last = items[items.length - 1];
+        if (document.activeElement === dialog || !dialog.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }
