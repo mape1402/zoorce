@@ -21,10 +21,10 @@ public sealed class ZoorceSidebarNavigationViewComponent : ViewComponent
 
     /// <summary>Renders the complete accessible sidebar navigation.</summary>
     public IViewComponentResult Invoke()
-        => View(new ZoorceSidebarNavigationModel(_shell, _navigationProvider.GetItems()));
-}
+    {
+        if (!ZoorceNavigationUrl.IsSafe(_shell.HomeUrl))
+            throw new ArgumentException("The home destination must be a relative or HTTP(S) URL.", nameof(_shell.HomeUrl));
 
-/// <summary>Supplies shell and navigation data to the sidebar component.</summary>
-public sealed record ZoorceSidebarNavigationModel(
-    ZoorceShellOptions Shell,
-    IReadOnlyList<NavigationItem> Items);
+        return View(new ZoorceSidebarNavigationModel(_shell, _navigationProvider.GetItems()));
+    }
+}

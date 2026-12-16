@@ -24,6 +24,27 @@ public sealed class ZoorceShellOptions
     /// </summary>
     public string BrandMark { get; set; } = "Z";
 
+    /// <summary>Gets or sets the host's home destination, including application-relative paths.</summary>
+    public string HomeUrl { get; set; } = "/";
+
+    /// <summary>Gets or sets the optional brand image, which takes precedence over the icon and text mark.</summary>
+    public string? BrandImageUrl { get; set; }
+
+    /// <summary>Gets or sets optional host-provided icon classes used when no brand image is configured.</summary>
+    public string? BrandIconCssClass { get; set; }
+
+    /// <summary>Gets or sets optional copy below the product name; null hides the copy.</summary>
+    public string? BrandSubtitle { get; set; } = "Design system";
+
+    /// <summary>Gets or sets whether the optional sidebar status presentation is rendered.</summary>
+    public bool ShowSidebarStatus { get; set; } = true;
+
+    /// <summary>Gets or sets the host-owned sidebar status heading.</summary>
+    public string? SidebarStatusTitle { get; set; } = "All systems ready";
+
+    /// <summary>Gets or sets the host-owned sidebar status description.</summary>
+    public string? SidebarStatusDescription { get; set; } = "99.99% availability";
+
     /// <summary>
     /// Gets or sets the sidebar behavior for desktop-sized viewports.
     /// </summary>
