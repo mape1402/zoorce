@@ -87,10 +87,10 @@
                     <input id="@Model.Id" type="hidden" name="@name" value="@Model.Value" data-z-form-value />
                     break;
                 case ZoorceFormControlKind.TextArea:
-                    <textarea id="@Model.Id" class="z-form-input z-form-textarea" name="@name" placeholder="@Model.Placeholder" rows="@Model.Rows" maxlength="@Model.MaximumLength" required="@Model.Required" disabled="@Model.Disabled" readonly="@Model.ReadOnly" aria-describedby="@describedBy" aria-invalid="@hasError" data-z-form-input>@Model.Value</textarea>
+                    <textarea id="@Model.Id" class="z-form-input z-form-textarea" name="@name" placeholder="@Model.Placeholder" rows="@Model.Rows" maxlength="@Model.MaximumLength" required="@Model.Required" disabled="@Model.Disabled" readonly="@Model.ReadOnly" aria-describedby="@describedBy" aria-invalid="@hasError.ToString().ToLowerInvariant()" data-z-form-input>@Model.Value</textarea>
                     break;
                 case ZoorceFormControlKind.Password:
-                    <div class="z-form-affix"><input id="@Model.Id" class="z-form-input" type="password" name="@name" value="@Model.Value" placeholder="@Model.Placeholder" autocomplete="@Model.Autocomplete" maxlength="@Model.MaximumLength" required="@Model.Required" disabled="@Model.Disabled" readonly="@Model.ReadOnly" aria-describedby="@describedBy" aria-invalid="@hasError" data-z-form-input /><button class="z-form-inline-action" type="button" data-z-password-toggle aria-label="Show password" @(Model.Disabled ? "disabled" : null)>◉</button></div>
+                    <div class="z-form-affix"><input id="@Model.Id" class="z-form-input" type="password" name="@name" value="@Model.Value" placeholder="@Model.Placeholder" autocomplete="@Model.Autocomplete" maxlength="@Model.MaximumLength" required="@Model.Required" disabled="@Model.Disabled" readonly="@Model.ReadOnly" aria-describedby="@describedBy" aria-invalid="@hasError.ToString().ToLowerInvariant()" data-z-form-input /><button class="z-form-inline-action" type="button" data-z-password-toggle aria-label="Show password" @(Model.Disabled ? "disabled" : null)>◉</button></div>
                     <div class="z-password-meter" data-z-password-meter aria-hidden="true"><span></span><span></span><span></span><span></span></div>
                     break;
                 case ZoorceFormControlKind.NumericUpDown:
@@ -100,7 +100,7 @@
                         <button class="z-number-button" type="button" data-z-number-decrease aria-label="Decrease value" @(Model.Disabled || Model.ReadOnly ? "disabled" : null)>−</button>
                         <div class="z-number-value">
                             @if (hasNumberPrefix) { <span class="z-form-prefix">@(Model.Prefix ?? "$")</span> }
-                            <input id="@Model.Id" class="z-form-input z-number-input" type="text" inputmode="decimal" name="@name" value="@Model.Value" placeholder="@Model.Placeholder" required="@Model.Required" disabled="@Model.Disabled" readonly="@Model.ReadOnly" aria-describedby="@describedBy" aria-invalid="@hasError" data-z-form-input data-z-number-input />
+                            <input id="@Model.Id" class="z-form-input z-number-input" type="text" inputmode="decimal" name="@name" value="@Model.Value" placeholder="@Model.Placeholder" required="@Model.Required" disabled="@Model.Disabled" readonly="@Model.ReadOnly" aria-describedby="@describedBy" aria-invalid="@hasError.ToString().ToLowerInvariant()" data-z-form-input data-z-number-input />
                             @if (hasNumberSuffix) { <span class="z-form-suffix">@(Model.Suffix ?? "%")</span> }
                         </div>
                         <button class="z-number-button" type="button" data-z-number-increase aria-label="Increase value" @(Model.Disabled || Model.ReadOnly ? "disabled" : null)>+</button>
@@ -216,7 +216,7 @@
                     <input id="@Model.Id" type="hidden" name="@name" value="@Model.Value" data-z-form-value /><div class="z-key-value" data-z-key-value><div data-z-key-value-rows></div><button type="button" class="z-form-secondary-button" data-z-key-value-add disabled="@Model.Disabled">+ Add property</button></div>
                     break;
                 default:
-                    <input id="@Model.Id" class="z-form-input" type="@inputType" name="@name" value="@Model.Value" placeholder="@Model.Placeholder" autocomplete="@Model.Autocomplete" maxlength="@Model.MaximumLength" required="@Model.Required" disabled="@Model.Disabled" readonly="@Model.ReadOnly" aria-describedby="@describedBy" aria-invalid="@hasError" data-z-form-input />
+                    <input id="@Model.Id" class="z-form-input" type="@inputType" name="@name" value="@Model.Value" placeholder="@Model.Placeholder" autocomplete="@Model.Autocomplete" maxlength="@Model.MaximumLength" required="@Model.Required" disabled="@Model.Disabled" readonly="@Model.ReadOnly" aria-describedby="@describedBy" aria-invalid="@hasError.ToString().ToLowerInvariant()" data-z-form-input />
                     break;
             }
         </div>
