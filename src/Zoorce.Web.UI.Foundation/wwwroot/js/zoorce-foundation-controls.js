@@ -2,7 +2,8 @@
   const emit = (root, name, detail = {}) => root.dispatchEvent(new CustomEvent("zoorce:" + name, { bubbles: true, detail: { id: root.id, ...detail } }));
   const focusables = root => [...root.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')];
   const closeMenus = except => document.querySelectorAll('[data-z-dropdown-menu]').forEach(root => {
-    if (root !== except) root.querySelector('[data-z-menu-popover]')?.setAttribute('hidden', '');
+    if (root === except) return;
+    root.querySelector('[data-z-menu-popover]')?.setAttribute('hidden', '');
     root.querySelector('[data-z-menu-trigger]')?.setAttribute('aria-expanded', 'false');
   });
 
