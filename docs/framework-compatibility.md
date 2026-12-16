@@ -10,7 +10,7 @@ not a dependency of `Zoorce.Web.UI` or the KnOwl migration.
 
 The dependency chain builds successfully for both targets with the installed
 .NET 10 SDK, including Razor compilation and static assets. Local integration
-packages use `1.0.1-ec5.1` and are built into the owning feature's ignored
+packages currently use `1.4.1-ec5.10` and are built into the owning feature's ignored
 `artifacts/local-packages` feed. This is a development package version; no public
 NuGet package, release marker or existing published version was changed.
 
