@@ -51,7 +51,11 @@
     };
     const setTheme = value => {
         root.dataset.zoorceTheme = value === "light" ? "light" : "dark";
-        localStorage.setItem("zoorce-theme", root.dataset.zoorceTheme);
+        try {
+            localStorage.setItem("zoorce-theme", root.dataset.zoorceTheme);
+        } catch {
+            // Keep the active page and its consumers synchronized when storage is blocked.
+        }
         renderThemePreset();
         updateThemeControls();
         document.dispatchEvent(new CustomEvent("zoorce:theme-change", { detail: { mode: root.dataset.zoorceTheme } }));
