@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Html;
+
 namespace Zoorce.Web.UI.Foundation.Components;
 
 /// <summary>Configures an accessible menu anchored to a button-like trigger.</summary>
@@ -20,6 +22,10 @@ public sealed record ZoorceDropdownMenuOptions
 
     /// <summary>Gets entries rendered by the menu.</summary>
     public IReadOnlyList<ZoorceMenuItem> Items { get; init; } = [];
+
+    /// <summary>Gets optional host-rendered menu entries, preserving native forms and their anti-forgery fields.</summary>
+    /// <remarks>When provided, this Razor content replaces Items. Entries should use z-menu-item and role="menuitem".</remarks>
+    public IHtmlContent? Content { get; init; }
 
     /// <summary>Validates and normalizes the menu configuration.</summary>
     public ZoorceDropdownMenuOptions Normalize()
