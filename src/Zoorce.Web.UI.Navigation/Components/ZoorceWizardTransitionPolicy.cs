@@ -33,7 +33,8 @@ public sealed record ZoorceWizardStepSnapshot(
     string? SupportingText = null,
     string? StatusText = null,
     string? Icon = null,
-    bool? IsNavigable = null);
+    bool? IsNavigable = null,
+    bool? IsVisible = null);
 
 /// <summary>Authorizes host-managed wizard actions in the host's business domain.</summary>
 public interface IZoorceWizardTransitionPolicy

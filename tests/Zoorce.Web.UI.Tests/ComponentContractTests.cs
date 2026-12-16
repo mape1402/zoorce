@@ -734,7 +734,7 @@ public sealed class ComponentContractTests
     public void Wizard_transition_contracts_preserve_snapshots_authorization_and_field_errors()
     {
         var request = new ZoorceWizardTransitionRequest("release", "next", "scope", "approval", RequiresAuthorization: true, Values: new Dictionary<string, string[]> { ["owner"] = ["Ada"] });
-        var step = new ZoorceWizardStepSnapshot("approval", ZoorceStepperState.Attention, ZoorceStepperTone.Warning, "Approval", "Owner confirmation", "Review needed", "!", false);
+        var step = new ZoorceWizardStepSnapshot("approval", ZoorceStepperState.Attention, ZoorceStepperTone.Warning, "Approval", "Owner confirmation", "Review needed", "!", false, IsVisible: true);
         var snapshot = new ZoorceWizardSnapshot("approval", [step]);
         var decision = new ZoorceWizardTransitionDecision(false, "Choose an owner.", snapshot, new Dictionary<string, string[]> { ["owner"] = ["An owner is required."] });
 
@@ -753,6 +753,7 @@ public sealed class ComponentContractTests
         Assert.Equal(ZoorceStepperState.Attention, step.State);
         Assert.Equal(ZoorceStepperTone.Warning, step.Tone);
         Assert.False(step.IsNavigable);
+        Assert.True(step.IsVisible);
         Assert.Contains(ZoorceWizardLayout.Top, Enum.GetValues<ZoorceWizardLayout>());
         Assert.Contains(ZoorceWizardExecutionMode.HostManaged, Enum.GetValues<ZoorceWizardExecutionMode>());
     }
