@@ -1,180 +1,57 @@
-name: Internal NuGet builds
+name: Withdraw bootstrap package versions
 
 on:
   push:
-    branches: [main, feature/elysium-private-feed]
-    paths:
-      - 'src/**'
-      - 'scripts/**'
-      - 'Directory.Build.props'
-      - 'Directory.Packages.props'
-      - 'Zoorce.slnx'
-      - 'package*.json'
-      - '.github/workflows/internal-packages.yml'
+    branches: [feature/elysium-private-feed]
+    paths: ['.github/workflows/internal-packages.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: internal-packages-${{ github.repository }}
-  cancel-in-progress: false
-
 jobs:
-  publish:
-    if: github.repository == 'mape1402/zoorce' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/elysium-private-feed')
+  withdraw:
+    if: github.ref == 'refs/heads/feature/elysium-private-feed'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     env:
-      CONFIGURATION: Release
-      OUTPUT: artifacts/internal-packages
-      FEED: https://nuget.pkg.github.com/mape1402/index.json
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TARGET_VERSION: 0.0.0-build.50441314322.1
     steps:
-      - name: Checkout immutable main source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref == 'refs/heads/main' && github.sha || 'main' }}
-          persist-credentials: false
-
-      - name: Identify internal build
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "INTERNAL_VERSION=0.0.0-build.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
-          echo "SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-
-      - name: Install .NET SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Install Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24.x
-          cache: npm
-
-      - name: Build and verify main source
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm ci
-          npm run css:build
-          dotnet restore Zoorce.slnx
-          dotnet build Zoorce.slnx --no-restore --configuration "$CONFIGURATION"
-          npm run test:js
-          npm run test:coverage
-
-      - name: Pack build versions independently of public SemVer
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$OUTPUT"
-          for project in src/*/*.csproj; do
-            dotnet pack "$project" --configuration "$CONFIGURATION" --output "$OUTPUT" \
-              "-p:Version=$INTERNAL_VERSION" "-p:PackageVersion=$INTERNAL_VERSION" \
-              "-p:RepositoryUrl=https://github.com/$GITHUB_REPOSITORY" \
-              "-p:RepositoryCommit=$SOURCE_SHA" -p:ContinuousIntegrationBuild=true
-          done
-
-      - name: Record and verify the package manifest
+      - name: Withdraw only this bootstrap version and report package state
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, json, os, pathlib, xml.etree.ElementTree as ET, zipfile
-          root = pathlib.Path(os.environ["OUTPUT"])
-          packages = []
-          for path in sorted(root.glob("*.nupkg")):
-              with zipfile.ZipFile(path) as archive:
-                  specifications = [name for name in archive.namelist() if name.endswith(".nuspec")]
-                  if len(specifications) != 1:
-                      raise SystemExit(f"Expected one nuspec in {path.name}")
-                  document = ET.fromstring(archive.read(specifications[0]))
-                  metadata = next(node for node in document if node.tag.split("}")[-1] == "metadata")
-                  fields = {node.tag.split("}")[-1]: node.text for node in metadata}
-                  if fields["version"] != os.environ["INTERNAL_VERSION"]:
-                      raise SystemExit(f"Unexpected version in {path.name}")
-                  dependencies = []
-                  for node in metadata.iter():
-                      if node.tag.split("}")[-1] == "dependency":
-                          dependencies.append(dict(node.attrib))
-                  packages.append({"id": fields["id"], "version": fields["version"],
-                      "file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                      "dependencies": dependencies})
-          if not packages or len({package["id"].lower() for package in packages}) != len(packages):
-              raise SystemExit("The build must contain unique packages.")
-          ids = {package["id"].lower() for package in packages}
-          expected = os.environ["INTERNAL_VERSION"]
-          for package in packages:
-              for dependency in package["dependencies"]:
-                  if dependency["id"].lower() in ids and dependency["version"] not in (expected, f"[{expected}]", f"[{expected}, )", f"[{expected},)"):
-                      raise SystemExit(f"Internal dependency was not rebuilt: {dependency}")
-          manifest = {"repository": os.environ["GITHUB_REPOSITORY"], "sourceSha": os.environ["SOURCE_SHA"],
-              "runId": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
-              "internalVersion": expected, "feed": os.environ["FEED"], "packages": packages}
-          (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          import json, os, subprocess
+          suffixes = ["", ".Abstractions", ".Charts", ".Data", ".DataGrid", ".Diagrams", ".Forms",
+              ".Foundation", ".Layout", ".Navigation", ".Realtime.SignalR", ".Theming", ".Trove"]
+          # These are the exact IDs published by the bootstrap, excluding all other libraries.
+          ids = ["Zoorce.Web.UI", "Zoorce.Web.UI.Abstractions", "Zoorce.Web.UI.Charts",
+              "Zoorce.Web.UI.Data", "Zoorce.Web.UI.DataGrid", "Zoorce.Web.UI.Diagrams",
+              "Zoorce.Web.UI.Forms", "Zoorce.Web.UI.Foundation", "Zoorce.Web.UI.Layout",
+              "Zoorce.Web.UI.Navigation", "Zoorce.Web.UI.Realtime.SignalR", "Zoorce.Web.UI.Theming",
+              "Zoorce.Web.UI.Timelines"]
+          failures = []
+          for package_id in ids:
+              endpoint = "/users/mape1402/packages/nuget/" + package_id.lower()
+              metadata = json.loads(subprocess.check_output(["gh", "api", endpoint], text=True))
+              pages = json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp",
+                  endpoint + "/versions?per_page=100"], text=True))
+              versions = [version for page in pages for version in page]
+              targets = [version for version in versions if version["name"] == os.environ["TARGET_VERSION"]]
+              print(json.dumps({"package": package_id, "visibility": metadata["visibility"],
+                  "created": metadata.get("created_at"), "versionCount": len(versions),
+                  "targetIds": [version["id"] for version in targets]}), flush=True)
+              for version in targets:
+                  result = subprocess.run(["gh", "api", "--method", "DELETE",
+                      endpoint + "/versions/" + str(version["id"])])
+                  if result.returncode:
+                      failures.append(package_id)
+                  else:
+                      print(f"Withdrew {package_id} {os.environ['TARGET_VERSION']}", flush=True)
+          if failures:
+              raise SystemExit("Could not withdraw: " + ", ".join(failures))
           PY
-
-      - name: Retain packages and manifest
-        uses: actions/upload-artifact@v4
-        with:
-          name: internal-packages-${{ github.run_id }}-${{ github.run_attempt }}
-          path: artifacts/internal-packages/
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publish only to the private registry
-        shell: bash
-        run: |
-          set -euo pipefail
-          for package in "$OUTPUT"/*.nupkg; do
-            dotnet nuget push "$package" --source "$FEED" --api-key "$GH_TOKEN"
-          done
-
-      - name: Verify private visibility and package consumption
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json, os, pathlib, subprocess, urllib.parse
-          manifest = json.loads((pathlib.Path(os.environ["OUTPUT"]) / "manifest.json").read_text())
-          for package in manifest["packages"]:
-              name = urllib.parse.quote(package["id"].lower(), safe="")
-              visibility = subprocess.check_output(["gh", "api",
-                  f"/users/mape1402/packages/nuget/{name}", "--jq", ".visibility"], text=True).strip()
-              if visibility != "private":
-                  raise SystemExit(f"Package {package['id']} must remain private; found {visibility}")
-          PY
-          consumer="$RUNNER_TEMP/elysium-private-consumer"
-          mkdir -p "$consumer"
-          dotnet new classlib --framework net10.0 --output "$consumer"
-          cat > "$consumer/NuGet.Config" <<'XML'
-          <configuration>
-            <packageSources>
-              <clear />
-              <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-              <add key="elysium" value="https://nuget.pkg.github.com/mape1402/index.json" />
-            </packageSources>
-            <packageSourceMapping>
-              <packageSource key="nuget.org"><package pattern="*" /></packageSource>
-              <packageSource key="elysium"><package pattern="Zoorce.*" /></packageSource>
-            </packageSourceMapping>
-          </configuration>
-          XML
-          export NuGetPackageSourceCredentials_elysium="Username=$GITHUB_ACTOR;Password=$GH_TOKEN;ValidAuthenticationTypes=Basic"
-          dotnet add "$consumer" package Zoorce.Web.UI --version "[$INTERNAL_VERSION]" --no-restore
-          restored=false
-          for attempt in 1 2 3 4 5 6; do
-            if dotnet restore "$consumer" --configfile "$consumer/NuGet.Config" --packages "$consumer/packages" --use-lock-file; then
-              restored=true
-              break
-            fi
-            sleep 10
-          done
-          test "$restored" = true
-          dotnet build "$consumer" --no-restore --configuration Release
-          echo "Private build $INTERNAL_VERSION verified from $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
