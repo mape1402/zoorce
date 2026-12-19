@@ -1,57 +1,25 @@
-name: Withdraw bootstrap package versions
-
+name: Remove public bootstrap artifact
 on:
   push:
     branches: [feature/elysium-private-feed]
     paths: ['.github/workflows/internal-packages.yml']
-  workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  withdraw:
-    if: github.ref == 'refs/heads/feature/elysium-private-feed'
+  remove-artifact:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
+      actions: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      TARGET_VERSION: 0.0.0-build.50441314322.1
     steps:
-      - name: Withdraw only this bootstrap version and report package state
+      - name: Remove only the bootstrap package bundle
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json, os, subprocess
-          suffixes = ["", ".Abstractions", ".Charts", ".Data", ".DataGrid", ".Diagrams", ".Forms",
-              ".Foundation", ".Layout", ".Navigation", ".Realtime.SignalR", ".Theming", ".Trove"]
-          # These are the exact IDs published by the bootstrap, excluding all other libraries.
-          ids = ["Zoorce.Web.UI", "Zoorce.Web.UI.Abstractions", "Zoorce.Web.UI.Charts",
-              "Zoorce.Web.UI.Data", "Zoorce.Web.UI.DataGrid", "Zoorce.Web.UI.Diagrams",
-              "Zoorce.Web.UI.Forms", "Zoorce.Web.UI.Foundation", "Zoorce.Web.UI.Layout",
-              "Zoorce.Web.UI.Navigation", "Zoorce.Web.UI.Realtime.SignalR", "Zoorce.Web.UI.Theming",
-              "Zoorce.Web.UI.Timelines"]
-          failures = []
-          for package_id in ids:
-              endpoint = "/users/mape1402/packages/nuget/" + package_id.lower()
-              metadata = json.loads(subprocess.check_output(["gh", "api", endpoint], text=True))
-              pages = json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp",
-                  endpoint + "/versions?per_page=100"], text=True))
-              versions = [version for page in pages for version in page]
-              targets = [version for version in versions if version["name"] == os.environ["TARGET_VERSION"]]
-              print(json.dumps({"package": package_id, "visibility": metadata["visibility"],
-                  "created": metadata.get("created_at"), "versionCount": len(versions),
-                  "targetIds": [version["id"] for version in targets]}), flush=True)
-              for version in targets:
-                  result = subprocess.run(["gh", "api", "--method", "DELETE",
-                      endpoint + "/versions/" + str(version["id"])])
-                  if result.returncode:
-                      failures.append(package_id)
-                  else:
-                      print(f"Withdrew {package_id} {os.environ['TARGET_VERSION']}", flush=True)
-          if failures:
-              raise SystemExit("Could not withdraw: " + ", ".join(failures))
-          PY
+          endpoint="/repos/mape1402/zoorce/actions/artifacts/17290078051"
+          name="$(gh api "$endpoint" --jq '.name')"
+          test "$name" = "internal-packages-50441314322-1"
+          gh api --method DELETE "$endpoint"
+          echo "Removed bootstrap artifact 17290078051" >> "$GITHUB_STEP_SUMMARY"
