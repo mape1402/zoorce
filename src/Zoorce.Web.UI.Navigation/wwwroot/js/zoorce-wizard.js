@@ -19,7 +19,8 @@
             this.sync();
         }
 
-        items() { return [...this.root.querySelectorAll("[data-z-wizard-step]")]; }
+        allItems() { return [...this.root.querySelectorAll("[data-z-wizard-step]")]; }
+        items() { return this.allItems().filter(item => !item.hidden); }
         panels() { return [...this.root.querySelectorAll("[data-z-wizard-panel]")]; }
         currentIndex() {
             const index = this.items().findIndex(item => item.dataset.zStepId === this.root.dataset.zWizardCurrent);
@@ -262,9 +263,15 @@
             const index = this.currentIndex();
             const items = this.items();
             const current = items[index];
+            this.root.style?.setProperty("--z-wizard-step-count", String(items.length));
             items.forEach((item, itemIndex) => {
                 const isCurrent = itemIndex === index;
                 item.classList.toggle("is-current", isCurrent);
+                const marker = item.querySelector("[data-z-wizard-step-marker]");
+                if (marker && /^\d+$/.test(marker.dataset.zWizardMarkerDefault ?? "")) {
+                    marker.dataset.zWizardMarkerDefault = String(itemIndex + 1);
+                    if (this.state(item) !== "Completed") marker.textContent = String(itemIndex + 1);
+                }
                 const trigger = item.querySelector("[data-z-wizard-step-trigger]");
                 if (trigger) {
                     if (isCurrent) trigger.setAttribute("aria-current", "step");
@@ -317,9 +324,18 @@
 
         applySnapshot(snapshot) {
             if (!snapshot || typeof snapshot !== "object") return;
+            const allItems = this.allItems();
+            const visibility = new Map((snapshot.steps ?? [])
+                .filter(step => typeof step.isVisible === "boolean")
+                .map(step => [step.id, step.isVisible]));
+            // A conditional flow must retain a current panel. Reject an empty
+            // flow atomically instead of leaving footer navigation unusable.
+            if (!allItems.some(item => visibility.get(item.dataset.zStepId) ?? !item.hidden)) return false;
+            const previousStepId = this.root.dataset.zWizardCurrent;
             (snapshot.steps ?? []).forEach(next => {
-                const item = this.items().find(candidate => candidate.dataset.zStepId === next.id);
+                const item = allItems.find(candidate => candidate.dataset.zStepId === next.id);
                 if (!item) return;
+                if (typeof next.isVisible === "boolean") item.hidden = !next.isVisible;
                 if (next.state !== undefined && next.state !== null) this.setState(item, next.state);
                 if (next.tone !== undefined && next.tone !== null) this.setTone(item, next.tone);
                 if (typeof next.isNavigable === "boolean") item.dataset.zStepNavigable = String(next.isNavigable);
@@ -333,7 +349,9 @@
             const requested = snapshot.currentStepId;
             const index = this.items().findIndex(item => item.dataset.zStepId === requested);
             if (index >= 0) this.setCurrent(index, true);
+            else if (!this.items().some(item => item.dataset.zStepId === previousStepId)) this.setCurrent(0, true);
             else this.sync();
+            return true;
         }
 
         clearFieldErrors() {

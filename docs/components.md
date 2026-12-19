@@ -2,6 +2,13 @@
 
 ## Foundation and layout
 
+`ZoorceDropdownMenuOptions.Content` optionally accepts host-rendered Razor entries
+instead of `Items`. This keeps native POST forms, anti-forgery fields and domain
+attributes intact while the shared menu owns its trigger, popover, outside-click
+and Escape behavior. Use `z-menu-item` and `role="menuitem"` on entry actions;
+keep native submit buttons inside their forms. Supply encoded Razor content rather
+than constructing raw HTML from user strings. Existing item-based menus are unchanged.
+
 `Zoorce.Web.UI.Foundation` contains reusable progress bars (linear and circular), skeletons, wait dialog/spinner, confirmation dialog, generic dialog, toast region, buttons, progress buttons, floating actions, speed dial, dropdown menus, avatars, badges, cards, message surfaces, chips, drawers, and notification centers. `Zoorce.Web.UI.Layout` composes those primitives into a semantic application shell; sidebar navigation, top bar, user menu, command palette, layout regions, and resizable split panes remain separately reusable components.
 
 `ZoorceDrawer` is a focus-managed modal surface with typed placement (`Start`, `End`, `Top`, `Bottom`), standard size tokens and an optional fixed CSS size. It keeps body and footer host-defined. `ZoorceNotificationCenter` owns its unread count, all/unread filter, item read state, close-on-outside-click behavior, item hover/focus treatment, and bubbling notification events. Its default trigger is a bell; `TriggerIcon` may replace it, and `ItemTemplate` may render the contents of each item while the component keeps each item's wrapper, filtering and read state. A template can emit `data-z-notification-action` when it needs the standard action event.
@@ -139,3 +146,12 @@ For a contained workflow, independently set `PanelHeaderMode` (`Full`, `Title`, 
 `ZoorceDialog` is composable rather than prescriptive: `HeaderMode` supports `Standard`, `Compact`, and `None`; `Header` replaces the generated visual header; `ShowCloseButton` controls the dismiss action; and `BodyPadding` supports `Default`, `Compact`, and `None`. `FixedHeight` reserves a stable dialog surface and makes overflowing body content scroll instead of resizing the overlay; omit it for naturally sized dialogs. Keep a `Title` even with `HeaderMode.None`, because it remains the dialog's accessible name. A dense wizard dialog normally uses a headerless, padding-free Dialog together with a wizard using hidden panel headers and compact spacing.
 
 Native `input`, `select`, and `textarea` elements placed directly inside a `z-form-field` in a wizard panel receive the wizard's token-driven control surface, including hover, focus, validation, and light/dark-theme contrast. Existing Zoorce form components retain their own styles.
+
+Conditional wizard flows can call `applySnapshot({ steps: [{ id: "members", isVisible: false }] })`.
+`ZoorceWizardStepSnapshot.IsVisible` is optional; omission preserves visibility.
+Hidden steps retain their panel/form DOM and are omitted from rail keyboard/footer
+navigation, progress numbering and finish detection. Restoring visibility reuses
+entered values. A snapshot hiding every step is rejected atomically. If a snapshot
+hides the current step, pass a visible `currentStepId`; otherwise the first visible
+step becomes current. Visibility describes host workflow eligibility, not security
+authorization; the host must still validate native requests and forward transitions.

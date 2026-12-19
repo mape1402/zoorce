@@ -1,8 +1,10 @@
 (() => {
   const emit = (root, name, detail = {}) => root.dispatchEvent(new CustomEvent("zoorce:" + name, { bubbles: true, detail: { id: root.id, ...detail } }));
-  const focusables = root => [...root.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')];
+  const focusables = root => [...root.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')]
+    .filter(item => !item.closest('[hidden]') && item.getAttribute('aria-disabled') !== 'true');
   const closeMenus = except => document.querySelectorAll('[data-z-dropdown-menu]').forEach(root => {
-    if (root !== except) root.querySelector('[data-z-menu-popover]')?.setAttribute('hidden', '');
+    if (root === except) return;
+    root.querySelector('[data-z-menu-popover]')?.setAttribute('hidden', '');
     root.querySelector('[data-z-menu-trigger]')?.setAttribute('aria-expanded', 'false');
   });
 
@@ -39,12 +41,29 @@
     });
     root.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         open(false);
         trigger.focus();
+        return;
       }
       if (event.key === 'ArrowDown' && event.target === trigger) {
         event.preventDefault();
         open(true);
+        return;
+      }
+      if (popover.hidden) return;
+      const item = event.target.closest('[role="menuitem"]');
+      const entries = focusables(popover);
+      const index = entries.indexOf(item);
+      if (index < 0) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        item.click();
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? entries.length - 1
+          : (index + (event.key === 'ArrowDown' ? 1 : -1) + entries.length) % entries.length;
+        entries[next].focus();
       }
     });
   });
@@ -97,9 +116,18 @@
   document.querySelectorAll('[data-z-fab]').forEach(button => button.addEventListener('click', () => emit(button, 'fab:activate')));
   document.querySelectorAll('[data-z-progress-button]').forEach(button => button.addEventListener('click', () => emit(button, 'progress-button:activate')));
   document.querySelectorAll('[data-z-card]').forEach(card => {
+    if (card.getAttribute('role') !== 'button') return;
     const activate = () => emit(card, 'card:activate');
-    card.addEventListener('click', activate);
-    card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); } });
+    card.addEventListener('click', event => {
+      if (event.defaultPrevented) return;
+      const control = event.target.closest?.('a,button,input,select,textarea,label,form,[role="button"],[role="menuitem"],[contenteditable="true"]');
+      if (control && control !== card) return;
+      activate();
+    });
+    card.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.target !== card) return;
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
+    });
   });
 
   document.querySelectorAll('[data-z-component-dialog]').forEach(root => {
@@ -112,6 +140,7 @@
       emit(root, 'dialog:open');
     };
     const close = () => {
+      if (root.hidden) return;
       root.hidden = true;
       emit(root, 'dialog:close');
       opener?.focus();
@@ -125,10 +154,16 @@
     root.addEventListener('keydown', event => {
       if (event.key === 'Escape') close();
       if (event.key === 'Tab') {
-        const items = focusables(dialog);
+        const items = [...dialog.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+          .filter(item => item.tabIndex >= 0 && !item.closest('[hidden],[inert]') && item.getClientRects().length > 0 && getComputedStyle(item).visibility !== 'hidden');
         if (!items.length) { event.preventDefault(); return; }
         const first = items[0];
         const last = items[items.length - 1];
+        if (document.activeElement === dialog || !dialog.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }
