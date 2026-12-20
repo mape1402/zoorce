@@ -15,13 +15,15 @@ Zoorce is an ecosystem of reusable libraries and tools developed by Elysium Codi
 ## Highlights
 
 - Typed, isolated components for layout, navigation, forms, feedback, data and workflow surfaces.
-- Thirty complete light and dark semantic palette pairs, customizable at runtime without a full-page rerender.
+- Forty complete light and dark semantic palette pairs, customizable at runtime without a full-page rerender.
 - Accessible interaction contracts: keyboard navigation, focus management, live feedback and ARIA labels.
 - Host-controlled templates and transitions where content or validation belongs to the application.
 - Native SVG charts with bounded monotone curves, stacked areas and independently configurable presentation layers.
 - A runnable sample that exercises components as an integrated product UI.
 
 ## Packages
+
+Version 1.5.0 publishes the shared component compatibility used by KnOwl's accepted UI delivery. The aggregate Web UI modules support .NET 9 and .NET 10; the optional SignalR adapter remains .NET 10 only. Native host links, forms and nested card controls retain their normal behavior. See the [release notes](CHANGELOG.md#v150---2026-12-20) and [framework compatibility](docs/framework-compatibility.md).
 
 | Package | Use it for |
 | --- | --- |

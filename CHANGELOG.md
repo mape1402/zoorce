@@ -4,6 +4,8 @@ All notable changes to ZoorceCode are documented in this file.
 
 ## [Unreleased]
 
+## [v1.5.0] - 2026-12-20
+
 ### Added
 
 - `net9.0` support across the twelve aggregate Web UI modules while retaining `net10.0`; the optional SignalR adapter remains separate and net10-only.
