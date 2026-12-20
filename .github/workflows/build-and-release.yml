@@ -113,6 +113,38 @@ jobs:
             echo "$CHANGELOG_PATH must contain a section for $TAG."
             exit 1
           fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+            if ! git diff --quiet "$TAG" HEAD -- . ':(exclude).github/workflows/build-and-release.yml'; then
+              echo "Release $TAG already exists with different package content; choose a new version."
+              exit 1
+            fi
+            node --input-type=module - "${TAG#v}" <<'JS'
+          import { readdir, readFile } from 'node:fs/promises';
+          import { basename, join } from 'node:path';
+
+          const version = process.argv[2];
+          let checked = 0;
+          for (const directory of await readdir('src', { withFileTypes: true })) {
+            if (!directory.isDirectory()) continue;
+            const root = join('src', directory.name);
+            for (const file of await readdir(root)) {
+              if (!file.endsWith('.csproj')) continue;
+              const xml = await readFile(join(root, file), 'utf8');
+              const id = xml.match(/<PackageId>\s*([^<]+?)\s*<\/PackageId>/)?.[1] ?? basename(file, '.csproj');
+              const response = await fetch(`https://api.nuget.org/v3-flatcontainer/${id.toLowerCase()}/index.json`, { signal: AbortSignal.timeout(30000) });
+              if (!response.ok || !(await response.json()).versions.includes(version)) {
+                throw new Error(`Public ${id} ${version} is incomplete; recover the original tagged release.`);
+              }
+              checked++;
+            }
+          }
+          if (!checked) throw new Error('No package projects found; refusing to assume publication.');
+          console.log(`Release ${version} is already public for all ${checked} packages with identical content.`);
+          JS
+            echo "Skipping duplicate publication; the immutable release tag remains unchanged."
+            exit 0
+          fi
           echo 'should_release=true' >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
