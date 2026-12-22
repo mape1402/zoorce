@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-controls.js'), 'utf8');
+const formStateSource = fs.readFileSync(path.join(__dirname, '../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-form-state.js'), 'utf8');
 
 function createPage({ guarded = true, confirm = () => false } = {}) {
   const events = [], prompts = [], handlers = new Map();
@@ -26,7 +27,7 @@ function createPage({ guarded = true, confirm = () => false } = {}) {
     dispatchEvent(event) { event.target = root; events.push(event); for (const handler of handlers.get(event.type) || []) handler(event); return !event.defaultPrevented; }
   };
   const window = { confirm(message) { prompts.push({ message }); return confirm({ message }); } };
-  vm.runInNewContext(source, { document, window, HTMLElement: Element, CustomEvent: Event, getComputedStyle: () => ({ visibility: 'visible' }) });
+  vm.runInNewContext(formStateSource + source, { document, window, HTMLElement: Element, CustomEvent: Event, getComputedStyle: () => ({ visibility: 'visible' }) });
   const opener = new Element();
   root.open(opener);
   root.confirmDiscard = options => { prompts.push(options); return confirm(options); };

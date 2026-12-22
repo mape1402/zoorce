@@ -36,6 +36,9 @@ for that attached descendant only. This preserves unsaved state in other panels
 and accounts for controls replaced within the same panel. An unrelated scope is
 rejected. A whole-dialog acknowledgement is appropriate only when its entire
 tracked form state is known to be saved; saving one step cannot establish that.
+An initial whole-root baseline must exist before acknowledging an individual
+panel. A scoped first acknowledgement returns false rather than silently
+acknowledging unrelated controls.
 
 `dialog.close()` returns a Promise of whether it closed. Clean dialogs still hide
 synchronously before the resolved Promise is returned. Repeated dirty close
@@ -48,3 +51,27 @@ This API belongs to the changed Foundation source. Existing published packages
 do not gain it automatically. Qualify matching library/consumer versions and
 actual browser, keyboard and assistive behavior before adoption. In particular,
 do not treat changing an option or local source as an installed host upgrade.
+
+The form-state implementation is shared through `window.ZoorceFormState` in
+`zoorce-foundation-form-state.js`, loaded before the dialog controls by Layout.
+Custom editor hosts can construct an isolated tracker with `{ root, isElement }`,
+where `isElement` checks identities in the host's DOM realm. Its `markClean`,
+`hasUnsavedChanges`, `checkpoint` and `reset` methods never return control values.
+`checkpoint()` returns a function that reports whether current values/control
+identities and acknowledgement/reset revision still match. Restoring identical
+values without an acknowledgement may match again; it is a state comparison,
+not a history of every input event. The callback retains private transient state;
+release it after the bounded confirmation completes. `reset()` releases the
+baseline, invalidates older checkpoints and leaves inputs unchanged.
+
+The tracker alone does not own close routes, focus, confirmations, request
+authorization or persistence acknowledgements. A custom drawer must integrate
+those explicitly; constructing a tracker does not guard its close button. Hosts
+must not acknowledge unrelated panels, pending/uncertain writes or newer edits.
+Existing dialogs use the same service and retain their before-close events,
+coalescing and stale-confirmation rules. No per-host copy of the form algorithm
+is required. The new asset, changed dialog controls and Layout include must ship
+as a matched source/dependency set. Manual Foundation-only hosts must add the
+state asset before controls too. Reverting requires restoring that matched set;
+no persisted data or server mutation is undone. Published 1.4.0 and existing
+Krackend custom drawers have not adopted this service by changing local source.
