@@ -164,6 +164,26 @@ public sealed class ComponentContractTests
         Assert.Equal("id", model.Id);
     }
 
+    /// <summary>Verifies that empty-data and empty-search copy stay independently configurable.</summary>
+    [Fact]
+    public void Data_grid_preserves_distinct_empty_messages()
+    {
+        var normalized = (CreateGrid() with { EmptyText = " No releases yet. ", NoResultsText = " No releases match. " }).Normalize();
+
+        Assert.Equal("No releases yet.", normalized.EmptyText);
+        Assert.Equal("No releases match.", normalized.NoResultsText);
+    }
+
+    /// <summary>Verifies actionable defaults when hosts provide blank empty-state messages.</summary>
+    [Fact]
+    public void Data_grid_restores_blank_empty_message_defaults()
+    {
+        var normalized = (CreateGrid() with { EmptyText = " ", NoResultsText = " " }).Normalize();
+
+        Assert.Equal("No records yet.", normalized.EmptyText);
+        Assert.Equal("No matching records. Try another search.", normalized.NoResultsText);
+    }
+
     [Fact]
     public void Chart_normalizes_optional_values_and_rejects_invalid_required_values()
     {
