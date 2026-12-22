@@ -1,5 +1,13 @@
 # Guarding form dialog dismissal
 
+Direct `ZoorceFormState` consumers can inspect the read-only `capabilities` getter:
+`checkpoints`, `capturedPersistence`, `trackedHiddenFields`, `fileSelectionIdentity`
+and `ignoredFormHelpers` identify this matched state contract. The frozen object
+contains Boolean metadata only, never control values or a baseline. Verify the
+needed flags before capturing or acknowledging a direct editor scope; constructor
+presence alone does not identify older hidden/file/capture behavior. This does not
+upgrade an older asset, qualify a host, submit fields or establish persistence.
+
 Set `ZoorceDialogOptions.GuardUnsavedChanges = true` to protect changed form
 controls in a generic Foundation dialog, including wizard forms. The default is
 false for existing hosts. `DiscardChangesMessage` customizes the prompt text.

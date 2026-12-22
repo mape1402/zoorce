@@ -12,6 +12,12 @@
       this.#isElement = isElement;
     }
 
+    /** Describes the immutable state contracts available to direct consumers without exposing form data. */
+    get capabilities() {
+      return Object.freeze({ checkpoints: true, capturedPersistence: true, trackedHiddenFields: true,
+        fileSelectionIdentity: true, ignoredFormHelpers: true });
+    }
+
     #read() {
       return new Map([...this.#root.querySelectorAll('input,select,textarea,[contenteditable="true"]')]
         .filter(field => !['button', 'submit', 'reset'].includes(field.type)
