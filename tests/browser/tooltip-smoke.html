@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Foundation tooltip browser smoke test</title>
+<link rel="stylesheet" href="../../src/Zoorce.Web.UI.Foundation/wwwroot/css/zoorce-foundation-tooltip.css">
+<style>
+:root { --z-border:#ccd; --z-elevated:#fff; --z-shadow:#000; --z-text:#123; }
+body { margin:40px; font:16px sans-serif; }
+#clip { overflow:hidden; width:100px; height:40px; }
+</style>
+<div id="clip"><button id="first" data-z-tooltip-text="Full action label" title="Native fallback" aria-describedby="help">Action</button></div>
+<p id="help">Existing description</p>
+<pre id="result">Running</pre>
+<script src="../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-tooltips.js"></script>
+<script>
+(async () => {
+  const passed = [], failed = [];
+  const check = (condition, message) => { if (!condition) throw new Error(message); };
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const run = async (name, body) => { try { await body(); passed.push(name); } catch (error) { failed.push({ name, message:error.message }); } };
+  const first = document.getElementById('first');
+  const tip = () => document.querySelector('[data-z-tooltip-floating]');
+  const pointer = (name, target, relatedTarget = null) => target.dispatchEvent(new PointerEvent(name, { bubbles:true, relatedTarget }));
+  let parentEscapes = 0;
+  first.parentElement.addEventListener('keydown', event => { if (event.key === 'Escape') parentEscapes++; });
+
+  await run('native focus shows an unclipped portal and preserves focus/description', () => {
+    first.focus();
+    check(tip() && !tip().hidden, 'Tooltip did not show');
+    check(tip().parentElement === document.body, 'Tooltip is clipped inside the trigger parent');
+    check(document.activeElement === first, 'Focus moved away from the control');
+    check(first.getAttribute('aria-describedby').includes('help'), 'Existing description lost');
+    check(tip().getBoundingClientRect().width > 0, 'Tooltip has no rendered width');
+  });
+  await run('Escape is dismissed before the parent; a second Escape remains available', () => {
+    first.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }));
+    check(tip().hidden && parentEscapes === 0, 'First Escape reached the parent or stayed visible');
+    first.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true }));
+    check(parentEscapes === 1, 'Second Escape did not reach parent');
+    check(first.getAttribute('title') === 'Native fallback', 'Native title was not restored');
+  });
+  first.blur();
+  await pause(150);
+  const later = document.createElement('button');
+  later.textContent = 'Later'; later.dataset.zTooltipText = '<img src=x onerror=fixture>';
+  document.body.append(later);
+  await run('dynamic focus displays literal text rather than HTML', () => {
+    later.focus();
+    check(tip().textContent === '<img src=x onerror=fixture>', 'Full text was lost');
+    check(!tip().querySelector('img'), 'Tooltip parsed HTML');
+  });
+  await run('DOM mutation updates a recycled trigger label', async () => {
+    later.dataset.zTooltipText = 'Recycled row B';
+    await pause(0);
+    check(tip().textContent === 'Recycled row B', 'Recycled label stayed stale');
+  });
+  await run('keyboard activation stays available and clears the tooltip', () => {
+    const event = new KeyboardEvent('keydown', { key:'Enter', bubbles:true, cancelable:true });
+    check(later.dispatchEvent(event), 'Activation was prevented');
+    check(tip().hidden, 'Activation left its tooltip open');
+  });
+  later.blur(); await pause(150);
+  await run('the popup remains hoverable across the trigger gap', async () => {
+    pointer('pointerover', first); pointer('pointerout', first);
+    await pause(30); pointer('pointerover', tip()); await pause(150);
+    check(!tip().hidden, 'Popup disappeared under pointer');
+    pointer('pointerout', tip()); await pause(150);
+    check(tip().hidden, 'Popup did not leave after pointer exit');
+  });
+  await run('native geometry flips and clamps at viewport edges', () => {
+    later.style.cssText = 'position:fixed;left:1px;top:1px';
+    later.focus();
+    const bounds = tip().getBoundingClientRect();
+    check(tip().dataset.zTooltipPlacement === 'bottom', 'Top placement did not flip');
+    check(bounds.left >= 7 && bounds.top >= 7 && bounds.right <= innerWidth - 7, 'Popup left the viewport');
+  });
+  await run('removing the active trigger clears its surface and description', async () => {
+    later.remove(); await pause(0);
+    check(tip().hidden, 'Removed trigger retained tooltip');
+    check(!later.hasAttribute('aria-describedby'), 'Removed trigger retained owned description');
+  });
+  await run('disposal removes the portal and restores existing descriptions', () => {
+    pointer('pointerover', first);
+    window.ZoorceTooltips.dispose();
+    check(!tip(), 'Portal survived disposal');
+    check(first.getAttribute('aria-describedby') === 'help', 'Description changed during disposal');
+  });
+  await run('a title-only control retains its name fallback', () => {
+    window.ZoorceTooltips.start();
+    const titleOnly = document.createElement('button');
+    titleOnly.title = 'Only control name'; titleOnly.dataset.zTooltipText = 'Extra explanation';
+    document.body.append(titleOnly); titleOnly.focus();
+    check(!tip().hidden && titleOnly.title === 'Only control name', 'Title-only name fallback was removed');
+    window.ZoorceTooltips.dispose();
+  });
+  document.getElementById('result').textContent = JSON.stringify({ passed, failed });
+  document.documentElement.dataset.smoke = failed.length ? 'failed' : 'passed';
+})();
+</script>
+</html>
