@@ -207,3 +207,70 @@ test('explicitly ignored nonpersisted helpers do not become dirty when their sea
   ui.fields[0].value = 'real unsaved data';
   assert.equal(ui.state.hasUnsavedChanges(), true);
 });
+
+function fileEditor(files) {
+  const ui = editor();
+  const field = { type: 'file', name: 'package', files, parentElement: ui.panel };
+  ui.fields.splice(0, 1, field);
+  return { ...ui, field };
+}
+
+test('metadata-equal replacement files remain dirty and invalidate a checkpoint', () => {
+  const file = Object.freeze({ name: 'sample.json', size: 2, type: 'application/json', lastModified: 10 });
+  const ui = fileEditor([file]); ui.state.markClean();
+  const unchanged = ui.state.checkpoint();
+  ui.field.files = [{ ...file }];
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+  assert.equal(unchanged(), false);
+});
+
+test('fresh file lists containing the same file objects preserve the baseline', () => {
+  const file = Object.freeze({ name: 'sample.json', size: 2, type: 'application/json', lastModified: 10 });
+  const ui = fileEditor([file]); ui.state.markClean();
+  const unchanged = ui.state.checkpoint(); ui.field.files = [file];
+  assert.equal(ui.state.hasUnsavedChanges(), false);
+  assert.equal(unchanged(), true);
+});
+
+test('reordering selected file objects changes the tracked form state', () => {
+  const first = {}, second = {};
+  const ui = fileEditor([first, second]); ui.state.markClean();
+  ui.field.files = [second, first];
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+});
+
+test('removing a selected file remains dirty even when the other file is unchanged', () => {
+  const first = {}, second = {};
+  const ui = fileEditor([first, second]); ui.state.markClean();
+  ui.field.files = [first];
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+});
+
+test('captured file persistence acknowledges only submitted objects while replacements remain selected', () => {
+  const ui = fileEditor([]); ui.state.markClean();
+  const submitted = { name: 'sample.json', size: 2, type: 'application/json', lastModified: 10 };
+  ui.field.files = [submitted];
+  const acknowledge = ui.state.capturePersistence(ui.panel);
+  const replacement = { ...submitted }; ui.field.files = [replacement];
+  assert.equal(acknowledge(), true);
+  assert.equal(ui.field.files[0], replacement);
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+  ui.field.files = [submitted];
+  assert.equal(ui.state.hasUnsavedChanges(), false);
+});
+
+test('file tracking reads no file metadata or bytes and exposes no selected objects', () => {
+  const file = {};
+  for (const name of ['name', 'size', 'type', 'lastModified', 'text', 'arrayBuffer', 'stream'])
+    Object.defineProperty(file, name, { get() { throw new Error('File data must stay unread.'); } });
+  const ui = fileEditor([file]); ui.state.markClean();
+  assert.equal(ui.state.hasUnsavedChanges(), false);
+  const unchanged = ui.state.checkpoint(), acknowledge = ui.state.capturePersistence();
+  assert.equal(JSON.stringify(ui.state), '{}');
+  assert.equal(Object.keys(unchanged).length, 0);
+  assert.equal(Object.keys(acknowledge).length, 0);
+  assert.equal(unchanged(), true); assert.equal(acknowledge(), true);
+  ui.state.reset();
+  assert.equal(unchanged(), false);
+  assert.equal(ui.field.files[0], file);
+});

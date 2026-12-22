@@ -269,3 +269,29 @@ for (const gate of [() => false, () => { throw new Error('private-gate-canary');
     assert.equal(ui.events.some(event => event.type === 'zoorce:dialog:close'), false);
   });
 }
+
+test('a metadata-equal file replacement requires discard confirmation in the actual dialog', async () => {
+  const ui = createPage();
+  assert.equal(ui.root.dialogCapabilities.fileSelectionIdentity, true);
+  const file = { name: 'sample.json', size: 2, type: 'application/json', lastModified: 10 };
+  const input = { type: 'file', name: 'package', files: [file] };
+  ui.fields.push(input); ui.root.markClean(); input.files = [{ ...file }];
+  assert.equal(ui.root.hasUnsavedChanges(), true);
+  assert.equal(await ui.root.close(), false);
+  assert.equal(ui.root.hidden, false);
+  assert.equal(ui.prompts.length, 1);
+});
+
+test('replacing a file during discard confirmation cannot reuse approval for the older selection', async () => {
+  let decide;
+  const ui = createPage({ confirm: () => new Promise(resolve => { decide = resolve; }) });
+  const file = { name: 'sample.json', size: 2, type: 'application/json', lastModified: 10 };
+  const input = { type: 'file', name: 'package', files: [] };
+  ui.fields.push(input); ui.root.markClean(); input.files = [file];
+  const closing = ui.root.close(); await Promise.resolve();
+  const newer = { ...file }; input.files = [newer]; decide(true);
+  assert.equal(await closing, false);
+  assert.equal(ui.root.hidden, false);
+  assert.equal(input.files[0], newer);
+  assert.equal(ui.root.hasUnsavedChanges(), true);
+});

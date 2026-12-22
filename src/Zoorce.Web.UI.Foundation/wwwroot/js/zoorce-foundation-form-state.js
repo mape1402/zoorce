@@ -18,16 +18,21 @@
         .map(field => {
           const parents = [];
           for (let parent = field.parentElement; parent && parent !== this.#root; parent = parent.parentElement) parents.push(parent);
-          return [field, { parents, value: JSON.stringify([field.name || field.id || '', field.type || field.tagName,
-            field.isContentEditable ? field.innerHTML : field.type === 'file'
-              ? [...(field.files || [])].map(file => [file.name, file.size, file.type, file.lastModified])
+          const files = field.type === 'file' ? [...(field.files || [])] : null;
+          return [field, { parents, files, value: JSON.stringify([field.name || field.id || '', field.type || field.tagName,
+            field.isContentEditable ? field.innerHTML : files !== null ? null
               : field.multiple ? [...field.selectedOptions].map(option => option.value).sort() : field.value,
             ['checkbox', 'radio'].includes(field.type) ? field.checked : null]) }];
         }));
     }
 
     #same(left, right) {
-      return left.size === right.size && [...left].every(([field, state]) => right.get(field)?.value === state.value);
+      return left.size === right.size && [...left].every(([field, state]) => {
+        const current = right.get(field);
+        return current?.value === state.value && (state.files === null ? current.files === null
+          : current.files !== null && state.files.length === current.files.length
+            && state.files.every((file, index) => file === current.files[index]));
+      });
     }
 
     /** Acknowledges only a confirmed persisted root or attached panel without changing control values. */

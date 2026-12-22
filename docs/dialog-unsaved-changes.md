@@ -6,12 +6,37 @@ false for existing hosts. `DiscardChangesMessage` customizes the prompt text.
 The reusable guard handles close buttons, backdrop, Escape and `dialog.close()`.
 It compares current form state with the baseline captured after the open event,
 including values in hidden wizard panels, checkbox/radio selection, multi-selects,
-file metadata and contenteditable markup. Hidden input tokens and action buttons
+ordered File object identity and contenteditable markup. Hidden input tokens and action buttons
 are excluded. No form reset or backend mutation is performed by dismissal.
 Use `data-z-form-state-ignore` only on explicitly nonpersisted UI helpers, such
 as an environment-option search query. Those fields are excluded from baseline
 and capture comparisons; editable persisted fields must retain tracking.
 `dialogCapabilities.ignoredFormHelpers === true` identifies this source support.
+
+File selections are compared by object identity and order, not name, size, MIME
+type or timestamp. A different File object remains dirty even with identical
+metadata. Repeated reads of the same selected objects stay clean; replacing the
+FileList wrapper alone does not change the selection. The tracker never reads
+file metadata, bytes or contents. References remain in private transient snapshots
+and are not serialized or exposed through lifecycle events. Captured persistence
+acknowledges only the submitted objects; later replacement selections stay dirty.
+An older discard confirmation cannot approve a newer file selection. Reset releases
+the baseline and invalidates outstanding fences without changing the file input;
+release any caller-owned checkpoint/capture closures after their bounded operation.
+`dialogCapabilities.fileSelectionIdentity === true` identifies the matched source
+contract. Consumers needing this behavior must qualify both state and dialog
+assets together; adding a property to an older installed component is insufficient.
+Object identity is a local edit fence, not a content comparison, upload result,
+persistence proof, retry policy or server authorization. No file is restored,
+submitted or cleared by tracking. Existing host import/reconciliation/close routes
+still require their own integration and immutable dependency qualification.
+
+Run `tests/browser/Run-FileSelectionSmoke.ps1 -ResultsDirectory <evidence-folder>
+-BrowserPath <browser-executable>` for an isolated headless fixture using actual
+File/DataTransfer inputs and these Foundation assets. It retains source hashes,
+browser version, results and profile evidence. Synthetic selections exercise local
+identity, captured acknowledgement and discard fencing; they do not upload files
+or qualify an installed application, screen reader or human UAT candidate.
 
 The root emits cancellable `zoorce:dialog:before-close` before dismissal with only
 `id`, `reason` (programmatic, button, backdrop or escape) and `dirty`. A handler may

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Foundation file selection identity smoke test</title>
+<button id="opener">Open editor</button>
+<div id="editor" data-z-component-dialog data-z-dialog-guard-unsaved="true" hidden>
+  <section data-z-dialog-focus tabindex="-1"><input id="package" type="file" name="package" multiple></section>
+</div>
+<pre id="result">Running</pre>
+<script src="../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-form-state.js"></script>
+<script src="../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-controls.js"></script>
+<script>
+(async () => {
+  const passed = [], failed = [];
+  const check = (condition, message) => { if (!condition) throw new Error(message); };
+  const run = async (name, body) => { try { await body(); passed.push(name); } catch (error) { failed.push({ name, message: error.message }); } };
+  const root = document.getElementById('editor'), input = document.getElementById('package');
+  const file = content => new File([content], 'sample.json', { type: 'application/json', lastModified: 10 });
+  const select = files => { const transfer = new DataTransfer(); files.forEach(value => transfer.items.add(value)); input.files = transfer.files; };
+  root.open(document.getElementById('opener'));
+  root.confirmDiscard = () => false;
+  const state = new window.ZoorceFormState({ root, isElement: value => value instanceof HTMLElement });
+
+  await run('native selected File identity stays stable across repeated reads', () => {
+    select([file('aa')]); state.markClean();
+    const selected = input.files[0], unchanged = state.checkpoint();
+    check(input.files[0] === selected && input.files.item(0) === selected, 'Native File identity changed between reads');
+    check(!state.hasUnsavedChanges() && unchanged(), 'Unchanged native selection became dirty');
+  });
+  await run('native metadata-equal replacement stays dirty without input events', () => {
+    select([file('aa')]); state.markClean(); const unchanged = state.checkpoint();
+    select([file('bb')]);
+    check(state.hasUnsavedChanges() && !unchanged(), 'Metadata-equal replacement reused older state');
+  });
+  await run('native file order remains part of the selected state', () => {
+    select([file('aa'), file('bb')]); const selected = [...input.files]; state.markClean();
+    select(selected.reverse());
+    check(state.hasUnsavedChanges(), 'Reordered native selection was acknowledged');
+  });
+  await run('captured persistence retains a later native replacement selection', () => {
+    select([]); state.markClean(); select([file('aa')]);
+    const acknowledge = state.capturePersistence(); select([file('bb')]); const newer = input.files[0];
+    check(acknowledge() && state.hasUnsavedChanges(), 'Captured acknowledgement cleared the later selection');
+    check(input.files[0] === newer, 'Acknowledgement rewrote the native file input');
+  });
+  await run('actual Foundation dialog preserves native selection on cancelled discard', async () => {
+    select([file('aa')]); root.markClean(); select([file('bb')]);
+    check(root.dialogCapabilities.fileSelectionIdentity === true, 'Matched file capability missing');
+    const newer = input.files[0];
+    check(await root.close() === false && !root.hidden, 'Cancelled discard closed the editor');
+    check(input.files[0] === newer && root.hasUnsavedChanges(), 'Cancelled discard changed the selection');
+  });
+  await run('native replacement during discard cannot reuse the older approval', async () => {
+    let decide;
+    select([]); root.markClean(); select([file('aa')]);
+    root.confirmDiscard = () => new Promise(resolve => { decide = resolve; });
+    const closing = root.close(); await Promise.resolve(); select([file('bb')]); const newer = input.files[0]; decide(true);
+    check(await closing === false && !root.hidden, 'Stale native discard approval closed the editor');
+    check(input.files[0] === newer, 'Stale approval changed the later selection');
+  });
+  document.getElementById('result').textContent = JSON.stringify({ passed, failed });
+})();
+</script>
+</html>
