@@ -8,6 +8,10 @@ It compares current form state with the baseline captured after the open event,
 including values in hidden wizard panels, checkbox/radio selection, multi-selects,
 file metadata and contenteditable markup. Hidden input tokens and action buttons
 are excluded. No form reset or backend mutation is performed by dismissal.
+Use `data-z-form-state-ignore` only on explicitly nonpersisted UI helpers, such
+as an environment-option search query. Those fields are excluded from baseline
+and capture comparisons; editable persisted fields must retain tracking.
+`dialogCapabilities.ignoredFormHelpers === true` identifies this source support.
 
 The root emits cancellable `zoorce:dialog:before-close` before dismissal with only
 `id`, `reason` (programmatic, button, backdrop or escape) and `dirty`. A handler may

@@ -198,3 +198,12 @@ test('persistence callbacks expose only a Boolean and never serialize submitted 
   assert.equal(JSON.stringify(acknowledge()), 'true');
   assert.equal(JSON.stringify(ui.state), '{}');
 });
+
+test('explicitly ignored nonpersisted helpers do not become dirty when their search text changes', () => {
+  const ui = editor();
+  const helper = { type: 'search', value: '', hasAttribute: name => name === 'data-z-form-state-ignore' };
+  ui.fields.push(helper); ui.state.markClean(); helper.value = 'query only';
+  assert.equal(ui.state.hasUnsavedChanges(), false);
+  ui.fields[0].value = 'real unsaved data';
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+});

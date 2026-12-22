@@ -14,7 +14,7 @@
 
     #read() {
       return new Map([...this.#root.querySelectorAll('input,select,textarea,[contenteditable="true"]')]
-        .filter(field => !['hidden', 'button', 'submit', 'reset'].includes(field.type))
+        .filter(field => !['hidden', 'button', 'submit', 'reset'].includes(field.type) && !field.hasAttribute?.('data-z-form-state-ignore'))
         .map(field => {
           const parents = [];
           for (let parent = field.parentElement; parent && parent !== this.#root; parent = parent.parentElement) parents.push(parent);
