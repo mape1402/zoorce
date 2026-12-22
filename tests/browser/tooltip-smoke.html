@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-zoorce-theme="dark">
 <meta charset="utf-8">
 <title>Foundation tooltip browser smoke test</title>
 <link rel="stylesheet" href="../../src/Zoorce.Web.UI.Foundation/wwwroot/css/zoorce-foundation-tooltip.css">
@@ -10,7 +10,10 @@ body { margin:40px; font:16px sans-serif; }
 </style>
 <div id="clip"><button id="first" data-z-tooltip-text="Full action label" title="Native fallback" aria-describedby="help">Action</button></div>
 <p id="help">Existing description</p>
+<button type="button" data-z-theme-toggle><span data-z-theme-label></span></button>
+<div data-z-toast-stack></div>
 <pre id="result">Running</pre>
+<script src="../../src/Zoorce.Web.UI.Layout/wwwroot/js/zoorce-layout.js"></script>
 <script src="../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-tooltips.js"></script>
 <script>
 (async () => {
@@ -91,6 +94,26 @@ body { margin:40px; font:16px sans-serif; }
     titleOnly.title = 'Only control name'; titleOnly.dataset.zTooltipText = 'Extra explanation';
     document.body.append(titleOnly); titleOnly.focus();
     check(!tip().hidden && titleOnly.title === 'Only control name', 'Title-only name fallback was removed');
+    window.ZoorceTooltips.dispose();
+  });
+  await run('actual Layout theme action updates visible-focus copy after activation', async () => {
+    window.ZoorceTooltips.start();
+    const theme = document.querySelector('[data-z-theme-toggle]');
+    theme.focus();
+    check(!tip().hidden && tip().textContent === 'Switch to light mode', 'Initial theme tooltip did not match action');
+    theme.click();
+    check(theme.dataset.zTooltipText === 'Switch to dark mode', 'Theme tooltip copy stayed stale');
+    check(document.querySelector('[data-z-theme-label]').textContent === 'Theme: Light', 'Visible mode did not update');
+    theme.blur(); await pause(150); theme.focus();
+    check(!tip().hidden && tip().textContent === 'Switch to dark mode', 'Refocused theme showed old action');
+  });
+  await run('actual Layout toast dismissal has a focus explanation without preventing dismissal', async () => {
+    window.Zoorce.success('Saved', 'Fixture result');
+    const dismiss = document.querySelector('[data-z-toast-dismiss]');
+    dismiss.focus();
+    check(!tip().hidden && tip().textContent === 'Dismiss notification', 'Toast dismissal lacked focus explanation');
+    dismiss.click(); await pause(200);
+    check(!dismiss.isConnected, 'Tooltip swallowed toast dismissal');
     window.ZoorceTooltips.dispose();
   });
   document.getElementById('result').textContent = JSON.stringify({ passed, failed });

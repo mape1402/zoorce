@@ -36,6 +36,11 @@ $evidence = [ordered]@{
     domPath = $domPath
     stderrPath = $errorPath
     profilePath = $profile
+    sourceHashes = @(
+        (Join-Path $PSScriptRoot '..\..\src\Zoorce.Web.UI.Foundation\wwwroot\js\zoorce-foundation-tooltips.js'),
+        (Join-Path $PSScriptRoot '..\..\src\Zoorce.Web.UI.Foundation\wwwroot\css\zoorce-foundation-tooltip.css'),
+        (Join-Path $PSScriptRoot '..\..\src\Zoorce.Web.UI.Layout\wwwroot\js\zoorce-layout.js'), $fixture
+    ) | ForEach-Object { [ordered]@{ path=[System.IO.Path]::GetFullPath($_); sha256=(Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash } }
 }
 $evidencePath = Join-Path $results ($runName + '-result.json')
 $evidence | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $evidencePath -Encoding utf8

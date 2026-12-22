@@ -23,6 +23,11 @@ The default document controller is `window.ZoorceTooltips`. Hosts may construct
 current label/geometry, and `dispose()` releases owned resources. Do not start
 multiple default controllers against the same document.
 
+Built-in shell back/navigation/theme controls and generated toast dismissals emit
+this contract. Theme and responsive sidebar updates keep tooltip copy, native
+title and accessible action name synchronized. The current-mode label remains
+separate from the action explaining what activation will do.
+
 The shared surface renders text, appends its owned `aria-describedby` token and
 preserves existing descriptions and focus. Native title fallback is suppressed
 while visible and restored on dismissal. A body portal avoids a clipped grid or
@@ -53,5 +58,7 @@ runs the local standalone fixture in a new isolated headless Edge profile. It
 retains result JSON, DOM, stderr and the generated profile for evidence review.
 The fixture exercises real DOM focus, event propagation, CSS geometry and mutation
 delivery; pointer/key events are synthetic. It is not real AG Grid, application
-host QA or assistive-technology validation. Review generated profiles before any
+host QA or assistive-technology validation. Actual Layout theme activation and
+generated toast dismissal are also exercised in that fixture.
+Review generated profiles before any
 later cleanup; never point the runner at a user's existing browser profile.
