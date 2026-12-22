@@ -351,6 +351,21 @@
         if (event.target === dialogLayer) closeDialog();
     });
 
+    const filterCommand = (query = "") => {
+        if (!commandLayer) return;
+        const search = query.trim().toLowerCase();
+        let matches = 0;
+        commandLayer.querySelectorAll("[data-z-command-item]").forEach(item => {
+            item.hidden = !item.textContent.toLowerCase().includes(search);
+            if (!item.hidden) matches += 1;
+        });
+        const status = commandLayer.querySelector("[data-z-command-status]");
+        if (status) {
+            status.textContent = matches > 0
+                ? `${matches} ${search ? "matching" : "available"} action${matches === 1 ? "" : "s"}.`
+                : search ? "No matching pages or actions. Try another search." : "No pages or actions are available.";
+        }
+    };
     const closeCommand = () => {
         if (!commandLayer) return;
         commandLayer.hidden = true;
@@ -361,9 +376,9 @@
         if (!commandLayer) return;
         restoreFocus = document.activeElement;
         commandLayer.hidden = false;
+        filterCommand();
         if (commandInput) {
             commandInput.value = "";
-            document.querySelectorAll("[data-z-command-item]").forEach(item => item.hidden = false);
             commandInput.focus();
         }
     };
@@ -372,10 +387,7 @@
         if (event.target === commandLayer) closeCommand();
     });
     commandInput?.addEventListener("input", () => {
-        const query = commandInput.value.trim().toLowerCase();
-        document.querySelectorAll("[data-z-command-item]").forEach(item => {
-            item.hidden = !item.textContent.toLowerCase().includes(query);
-        });
+        filterCommand(commandInput.value);
     });
 
     const closeLayer = layer => {
