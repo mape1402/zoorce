@@ -18,10 +18,14 @@
     const mode = () => root.dataset.zoorceTheme === "light" ? "light" : "dark";
     const updateThemeControls = () => {
         const dark = mode() === "dark";
-        document.querySelectorAll("[data-z-theme-label]").forEach(label => label.textContent = dark ? "Light" : "Dark");
+        const action = dark ? "Switch to light mode" : "Switch to dark mode";
+        document.querySelectorAll("[data-z-theme-label]").forEach(label => label.textContent = dark ? "Theme: Dark" : "Theme: Light");
         document.querySelectorAll("[data-z-theme-toggle]").forEach(button => {
             button.setAttribute("aria-pressed", String(dark));
-            button.querySelector(".z-theme-icon").textContent = dark ? "☼" : "◐";
+            button.setAttribute("aria-label", action);
+            button.setAttribute("title", action);
+            const icon = button.querySelector(".z-theme-icon");
+            if (icon) icon.textContent = dark ? "◐" : "☼";
         });
     };
     const getThemePresetEntry = preset => Object.prototype.hasOwnProperty.call(themePresetCatalog, preset) ? themePresetCatalog[preset] : null;
