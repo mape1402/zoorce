@@ -28,6 +28,13 @@ this contract. Theme and responsive sidebar updates keep tooltip copy, native
 title and accessible action name synchronized. The current-mode label remains
 separate from the action explaining what activation will do.
 
+Foundation dialog and drawer close buttons, message and initial toast dismissals,
+floating action buttons, notification triggers and speed-dial triggers also emit
+the shared contract with their existing accessible copy and a native title
+fallback. Both dialog header modes are covered. Labels supplied through models
+remain Razor encoded; dismissal, disabled state and popup semantics are unchanged.
+Ordinary buttons require visible text and keep their existing presentation.
+
 The shared surface renders text, appends its owned `aria-describedby` token and
 preserves existing descriptions and focus. Native title fallback is suppressed
 while visible and restored on dismissal. A body portal avoids a clipped grid or
