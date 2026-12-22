@@ -13,6 +13,20 @@ as an environment-option search query. Those fields are excluded from baseline
 and capture comparisons; editable persisted fields must retain tracking.
 `dialogCapabilities.ignoredFormHelpers === true` identifies this source support.
 
+Opt a hidden persistence field into tracking with
+`data-z-form-state-track-hidden`, for example a tag-chip backing value or selected
+domain/team ID. Its value then participates in the same private baseline, discard
+checkpoint and scoped captured-persistence rules as visible controls. A newer
+selection cannot reuse an older discard approval or save acknowledgement even
+when the visible display text is unchanged. Ordinary hidden inputs, anti-forgery
+tokens and server metadata remain excluded unless explicitly marked. The ignore
+attribute still excludes a field; do not mark persisted controls as ignored.
+`dialogCapabilities.trackedHiddenFields === true` identifies the matched source
+contract. Hosts must qualify state/Dialog assets together and deliberately mark
+only their actual persistence fields. No token inclusion, model binding,
+authorization, payload submission or persistence acknowledgement is added by the
+marker. Values remain private and are never included in lifecycle events or logs.
+
 File selections are compared by object identity and order, not name, size, MIME
 type or timestamp. A different File object remains dirty even with identical
 metadata. Repeated reads of the same selected objects stay clean; replacing the

@@ -194,7 +194,7 @@
     root.markClean = markClean;
     root.capturePersistence = scope => formState.capturePersistence(scope);
     root.hasUnsavedChanges = hasUnsavedChanges;
-    root.dialogCapabilities = Object.freeze({ dirtyGuard: true, synchronousCloseGuard: true, capturedPersistence: true, ignoredFormHelpers: true, fileSelectionIdentity: true });
+    root.dialogCapabilities = Object.freeze({ dirtyGuard: true, synchronousCloseGuard: true, capturedPersistence: true, ignoredFormHelpers: true, fileSelectionIdentity: true, trackedHiddenFields: true });
     root.querySelectorAll('[data-z-dialog-close]').forEach(button => button.addEventListener('click', () => void close('button')));
     root.addEventListener('click', event => {
       if (event.target === root && root.dataset.zDialogBackdrop === 'true') void close('backdrop');

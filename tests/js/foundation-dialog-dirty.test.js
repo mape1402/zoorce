@@ -295,3 +295,23 @@ test('replacing a file during discard confirmation cannot reuse approval for the
   assert.equal(input.files[0], newer);
   assert.equal(ui.root.hasUnsavedChanges(), true);
 });
+
+test('a marked hidden selection requires shared discard confirmation even when visible text is unchanged', async () => {
+  const ui = createPage();
+  assert.equal(ui.root.dialogCapabilities.trackedHiddenFields, true);
+  const hidden = { type: 'hidden', name: 'tags', value: 'first',
+    hasAttribute: name => name === 'data-z-form-state-track-hidden' };
+  ui.fields.push(hidden); ui.root.markClean(); hidden.value = 'second';
+  assert.equal(await ui.root.close(), false); assert.equal(ui.prompts.length, 1);
+  assert.equal(hidden.value, 'second'); assert.equal(ui.root.hidden, false);
+});
+
+test('a newer hidden selection cannot reuse an older shared discard approval', async () => {
+  let decide;
+  const ui = createPage({ confirm: () => new Promise(resolve => { decide = resolve; }) });
+  const hidden = { type: 'hidden', name: 'domainId', value: 'initial',
+    hasAttribute: name => name === 'data-z-form-state-track-hidden' };
+  ui.fields.push(hidden); ui.root.markClean(); hidden.value = 'selected';
+  const closing = ui.root.close(); await Promise.resolve(); hidden.value = 'newer'; decide(true);
+  assert.equal(await closing, false); assert.equal(ui.root.hidden, false); assert.equal(hidden.value, 'newer');
+});

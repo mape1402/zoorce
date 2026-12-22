@@ -274,3 +274,38 @@ test('file tracking reads no file metadata or bytes and exposes no selected obje
   assert.equal(unchanged(), false);
   assert.equal(ui.field.files[0], file);
 });
+
+test('explicitly tracked hidden persistence values make the editor dirty without input events', () => {
+  const ui = editor();
+  const hidden = { type: 'hidden', name: 'tags', value: 'first', parentElement: ui.panel,
+    hasAttribute: name => name === 'data-z-form-state-track-hidden' };
+  ui.fields.push(hidden); ui.state.markClean(); const unchanged = ui.state.checkpoint();
+  hidden.value = 'second';
+  assert.equal(ui.state.hasUnsavedChanges(), true); assert.equal(unchanged(), false);
+});
+
+test('unmarked hidden tokens and metadata remain outside form baselines', () => {
+  const ui = editor();
+  const token = { type: 'hidden', name: 'token', value: 'original', parentElement: ui.panel };
+  ui.fields.push(token); ui.state.markClean(); token.value = 'rotated';
+  assert.equal(ui.state.hasUnsavedChanges(), false);
+});
+
+test('captured hidden persistence acknowledges submitted values while newer selections stay dirty', () => {
+  const ui = editor();
+  const hidden = { type: 'hidden', name: 'domainId', value: 'initial', parentElement: ui.panel,
+    hasAttribute: name => name === 'data-z-form-state-track-hidden' };
+  ui.fields.push(hidden); ui.state.markClean(); hidden.value = 'submitted';
+  const acknowledge = ui.state.capturePersistence(ui.panel); hidden.value = 'newer';
+  assert.equal(acknowledge(), true); assert.equal(hidden.value, 'newer');
+  assert.equal(ui.state.hasUnsavedChanges(), true); hidden.value = 'submitted';
+  assert.equal(ui.state.hasUnsavedChanges(), false);
+});
+
+test('a scoped acknowledgement cannot clear tracked hidden selections in another panel', () => {
+  const ui = twoPanels();
+  const hidden = { type: 'hidden', name: 'ownerId', value: 'initial', parentElement: ui.otherPanel,
+    hasAttribute: name => name === 'data-z-form-state-track-hidden' };
+  ui.fields.push(hidden); ui.state.markClean(); hidden.value = 'newer';
+  assert.equal(ui.state.markClean(ui.panel), true); assert.equal(ui.state.hasUnsavedChanges(), true);
+});
