@@ -52,4 +52,10 @@ public sealed record ZoorceDialogOptions
 
     /// <summary>Gets whether clicking the backdrop closes the dialog.</summary>
     public bool CloseOnBackdrop { get; init; } = true;
+
+    /// <summary>Gets whether changed form values require confirmation before any dialog dismissal.</summary>
+    public bool GuardUnsavedChanges { get; init; }
+
+    /// <summary>Gets the confirmation message shown when changed form values would be discarded.</summary>
+    public string DiscardChangesMessage { get; init; } = "Discard unsaved changes?";
 }
