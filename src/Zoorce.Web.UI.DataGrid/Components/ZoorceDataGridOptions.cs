@@ -23,6 +23,12 @@ public sealed record ZoorceDataGridOptions
     /// <summary>Gets whether the component renders a local search field.</summary>
     public bool EnableSearch { get; init; } = true;
 
+    /// <summary>Gets the message shown when an unfiltered result contains no records.</summary>
+    public string EmptyText { get; init; } = "No records yet.";
+
+    /// <summary>Gets the message shown when a search contains no matching records.</summary>
+    public string NoResultsText { get; init; } = "No matching records. Try another search.";
+
     /// <summary>Gets the configured table columns.</summary>
     public IReadOnlyList<ZoorceDataGridColumn> Columns { get; init; } = [];
 
@@ -73,6 +79,8 @@ public sealed record ZoorceDataGridOptions
         {
             Id = Id.Trim(),
             AriaLabel = string.IsNullOrWhiteSpace(AriaLabel) ? "Data grid" : AriaLabel.Trim(),
+            EmptyText = string.IsNullOrWhiteSpace(EmptyText) ? "No records yet." : EmptyText.Trim(),
+            NoResultsText = string.IsNullOrWhiteSpace(NoResultsText) ? "No matching records. Try another search." : NoResultsText.Trim(),
             Binding = binding,
             PageSize = Math.Clamp(PageSize, 1, 100),
             RowKeyField = string.IsNullOrWhiteSpace(RowKeyField) ? "id" : RowKeyField.Trim(),

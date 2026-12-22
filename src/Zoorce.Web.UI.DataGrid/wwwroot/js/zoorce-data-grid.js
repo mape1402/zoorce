@@ -35,12 +35,15 @@
             this.sort = null;
             this.descending = false;
             this.searchTimer = 0;
+            this.searchPending = false;
+            this.disposed = false;
             this.body = root.querySelector("[data-z-grid-body]");
             this.viewport = root.querySelector("[data-z-grid-viewport]");
             this.header = root.querySelector(".z-data-grid thead");
             this.empty = root.querySelector("[data-z-grid-empty]");
             this.summary = root.querySelector("[data-z-grid-summary]");
             this.state = root.querySelector("[data-z-grid-state]");
+            this.loading = root.querySelector("[data-z-grid-loading]");
             this.pagination = root.querySelector("[data-z-grid-pagination]");
             this.previous = root.querySelector("[data-z-grid-previous]");
             this.next = root.querySelector("[data-z-grid-next]");
@@ -60,8 +63,13 @@
             this.root.querySelector("[data-z-grid-search]")?.addEventListener("input", event => {
                 const value = event.currentTarget.value.trim();
                 window.clearTimeout(this.searchTimer);
+                this.requestController?.abort();
+                this.requestController = null;
+                this.search = value;
+                this.searchPending = true;
+                this.setLoading(true, value ? "Searching…" : "Loading records…");
                 this.searchTimer = window.setTimeout(() => {
-                    this.search = value;
+                    this.searchPending = false;
                     this.load(1, { reset: true });
                 }, 180);
             }, { signal });
@@ -131,17 +139,18 @@
         }
 
         async load(page, { append = false, reset = false } = {}) {
-            if (this.requestController) return;
+            if (this.disposed || this.searchPending || (append && this.requestController)) return;
+            this.requestController?.abort();
             this.requestController = new AbortController();
             const request = this.requestController;
-            this.root.setAttribute("aria-busy", "true");
-            this.setState("Loading…");
+            this.setLoading(true, this.search ? "Searching…" : "Loading records…");
             try {
                 const result = await window.ZoorceData.request({
                     source: this.configuration.binding?.source,
                     query: { page, pageSize: this.configuration.pageSize, search: this.search, sort: this.sort, descending: this.descending || undefined },
                     signal: request.signal
                 });
+                if (this.disposed || this.requestController !== request || request.signal.aborted) return;
                 const received = Array.isArray(result.items) ? result.items : [];
                 if (append) {
                     const keys = new Set(this.items.map(item => displayValue(item[this.configuration.rowKeyField])));
@@ -158,13 +167,16 @@
                 this.setState("");
                 dispatch(this.root, "zoorce:grid:loaded", { page, append, result });
             } catch (error) {
-                if (error.name !== "AbortError") {
+                if (this.requestController === request && !this.disposed && error.name !== "AbortError") {
                     this.setState("Unable to load records.");
                     dispatch(this.root, "zoorce:grid:error", { error });
                 }
             } finally {
-                this.root.removeAttribute("aria-busy");
-                if (this.requestController === request) this.requestController = null;
+                if (this.requestController === request) {
+                    this.requestController = null;
+                    this.setLoading(false);
+                    this.updateControls();
+                }
             }
         }
 
@@ -210,7 +222,12 @@
             this.items.slice(start, end).forEach(item => fragment.append(this.createRow(item)));
             if (virtual && end < this.items.length) fragment.append(this.createSpacer((this.items.length - end) * this.rowHeight));
             this.body.replaceChildren(fragment);
-            if (this.empty) this.empty.hidden = this.items.length > 0;
+            if (this.empty) {
+                this.empty.hidden = this.items.length > 0;
+                this.empty.textContent = this.search
+                    ? this.configuration.noResultsText ?? "No matching records. Try another search."
+                    : this.configuration.emptyText ?? "No records yet.";
+            }
         }
 
         updateControls() {
@@ -263,6 +280,21 @@
             if (this.state) this.state.textContent = message;
         }
 
+        setLoading(active, message) {
+            const enabled = this.configuration.binding?.loading?.enabled !== false;
+            this.root.setAttribute("aria-busy", String(active));
+            if (this.loading) this.loading.hidden = !active || !enabled;
+            if (active) {
+                if (this.empty) this.empty.hidden = true;
+                if (this.summary) this.summary.textContent = "Loading records…";
+                this.setState(enabled ? message : "");
+            }
+            if (this.body) this.body.hidden = active && this.configuration.binding?.loading?.keepPreviousContent === false;
+            for (const control of [this.previous, this.next, this.loadMore]) {
+                if (control) control.disabled = active;
+            }
+        }
+
         connectInvalidation() {
             if (!this.configuration.binding?.invalidationScope || !window.ZoorceData?.subscribe) return;
             this.unsubscribeRealtime = window.ZoorceData.subscribe(this.configuration.binding.invalidationScope, invalidation => {
@@ -282,9 +314,11 @@
         }
 
         dispose() {
+            this.disposed = true;
             window.clearTimeout(this.searchTimer);
             this.abortController.abort();
             this.requestController?.abort();
+            this.requestController = null;
             this.observer?.disconnect();
             this.headerObserver?.disconnect();
             this.viewport?.style.removeProperty("--z-grid-header-height");

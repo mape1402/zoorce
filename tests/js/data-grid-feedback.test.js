@@ -1,0 +1,128 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const script = fs.readFileSync(path.join(__dirname, '../../src/Zoorce.Web.UI.DataGrid/wwwroot/js/zoorce-data-grid.js'), 'utf8');
+
+function createGrid(binding = {}) {
+    const requests = [];
+    const handlers = new Map();
+    const timers = new Map();
+    const attributes = new Map();
+    let nextTimer = 0;
+    const element = () => ({ hidden: false, textContent: '', append() {}, dataset: {}, addEventListener() {} });
+    const search = element();
+    search.addEventListener = (name, callback) => handlers.set(name, callback);
+    const body = { ...element(), replaceChildren(fragment) { this.rows = fragment; } };
+    const nodes = {
+        '[data-z-grid-config]': { textContent: JSON.stringify({ columns: [], loadMode: 'Pagination', binding }) },
+        '[data-z-grid-body]': body,
+        '[data-z-grid-search]': search,
+        '[data-z-grid-loading]': element(),
+        '[data-z-grid-state]': element(),
+        '[data-z-grid-empty]': element(),
+        '[data-z-grid-summary]': element()
+    };
+    const root = {
+        matches: () => true,
+        querySelector: selector => nodes[selector] ?? null,
+        querySelectorAll: () => [],
+        addEventListener() {},
+        dispatchEvent() {},
+        setAttribute: (key, value) => attributes.set(key, value)
+    };
+    const window = {
+        ZoorceData: { request(options) {
+            return new Promise((resolve, reject) => requests.push({ options, resolve, reject }));
+        } },
+        setTimeout(callback) { const id = ++nextTimer; timers.set(id, callback); return id; },
+        clearTimeout: id => timers.delete(id)
+    };
+    vm.runInNewContext(script, {
+        window, AbortController, CustomEvent: class {},
+        document: { querySelectorAll: () => [], createDocumentFragment: element, createElement: element }
+    });
+    window.ZoorceDataGrid.mount(root);
+    return {
+        nodes, requests, attributes, body,
+        search(value) { handlers.get('input')({ currentTarget: { value } }); },
+        runDebounce() { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(callback => callback()); },
+        dispose: () => window.ZoorceDataGrid.dispose(root)
+    };
+}
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('pending first load shows progress without a false empty result', async () => {
+    const grid = createGrid();
+    assert.equal(grid.attributes.get('aria-busy'), 'true');
+    assert.equal(grid.nodes['[data-z-grid-loading]'].hidden, false);
+    assert.equal(grid.nodes['[data-z-grid-empty]'].hidden, true);
+    grid.requests[0].resolve({ items: [], hasMore: false });
+    await settle();
+    assert.equal(grid.attributes.get('aria-busy'), 'false');
+    assert.equal(grid.nodes['[data-z-grid-loading]'].hidden, true);
+    assert.equal(grid.nodes['[data-z-grid-empty]'].textContent, 'No records yet.');
+    assert.equal(grid.nodes['[data-z-grid-empty]'].hidden, false);
+});
+
+test('search shows progress during debounce and distinguishes no matching results', async () => {
+    const grid = createGrid();
+    grid.requests[0].resolve({ items: [] });
+    await settle();
+    grid.search('missing');
+    assert.equal(grid.requests.length, 1);
+    assert.equal(grid.nodes['[data-z-grid-state]'].textContent, 'Searching…');
+    assert.equal(grid.nodes['[data-z-grid-empty]'].hidden, true);
+    grid.runDebounce();
+    assert.equal(grid.requests[1].options.query.search, 'missing');
+    grid.requests[1].resolve({ items: [] });
+    await settle();
+    assert.equal(grid.nodes['[data-z-grid-empty]'].textContent, 'No matching records. Try another search.');
+});
+
+test('superseded adapter results cannot replace the current search or clear its progress', async () => {
+    const grid = createGrid();
+    grid.search('latest');
+    assert.equal(grid.requests[0].options.signal.aborted, true);
+    grid.runDebounce();
+    // A custom adapter may ignore AbortSignal; the controller must still fence it.
+    grid.requests[0].resolve({ items: [{ id: 'stale' }] });
+    await settle();
+    assert.equal(grid.body.rows, undefined);
+    assert.equal(grid.attributes.get('aria-busy'), 'true');
+    assert.equal(grid.nodes['[data-z-grid-loading]'].hidden, false);
+    grid.requests[1].resolve({ items: [] });
+    await settle();
+    assert.equal(grid.nodes['[data-z-grid-empty]'].textContent, 'No matching records. Try another search.');
+    assert.equal(grid.attributes.get('aria-busy'), 'false');
+});
+
+test('failed load reports an error without claiming the dataset is empty', async () => {
+    const grid = createGrid();
+    grid.requests[0].reject(new Error('offline'));
+    await settle();
+    assert.equal(grid.nodes['[data-z-grid-state]'].textContent, 'Unable to load records.');
+    assert.equal(grid.nodes['[data-z-grid-empty]'].hidden, true);
+    assert.equal(grid.nodes['[data-z-grid-loading]'].hidden, true);
+});
+
+test('explicit loading configuration can hide previous rows and disable visual feedback', async () => {
+    const grid = createGrid({ loading: { enabled: false, keepPreviousContent: false } });
+    assert.equal(grid.body.hidden, true);
+    assert.equal(grid.nodes['[data-z-grid-loading]'].hidden, true);
+    assert.equal(grid.attributes.get('aria-busy'), 'true');
+    grid.requests[0].resolve({ items: [] });
+    await settle();
+    assert.equal(grid.body.hidden, false);
+});
+
+test('dispose prevents a late adapter response from touching the grid', async () => {
+    const grid = createGrid();
+    grid.dispose();
+    grid.requests[0].resolve({ items: [{ id: 'late' }] });
+    await settle();
+    assert.equal(grid.body.rows, undefined);
+});
