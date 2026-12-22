@@ -249,6 +249,18 @@ test('a host prerequisite that changes during discard confirmation prevents dism
   assert.equal(ui.field.value, 'edited');
 });
 
+test('the Dialog persistence callback cannot acknowledge newer edits made during a save', async () => {
+  const ui = createPage(); ui.field.value = 'submitted';
+  assert.equal(ui.root.dialogCapabilities.capturedPersistence, true);
+  const acknowledge = ui.root.capturePersistence();
+  ui.field.value = 'newer';
+  assert.equal(acknowledge(), true);
+  assert.equal(await ui.root.close(), false);
+  assert.equal(ui.root.hidden, false);
+  assert.equal(ui.field.value, 'newer');
+  assert.equal(ui.prompts.length, 1);
+});
+
 for (const gate of [() => false, () => { throw new Error('private-gate-canary'); }, () => Promise.resolve(true)]) {
   test('a non-synchronous or unconfirmed host prerequisite keeps even a clean dialog open', async () => {
     const ui = createPage(); ui.root.canClose = gate;

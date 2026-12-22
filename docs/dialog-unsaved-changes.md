@@ -49,6 +49,32 @@ An initial whole-root baseline must exist before acknowledging an individual
 panel. A scoped first acknowledgement returns false rather than silently
 acknowledging unrelated controls.
 
+For asynchronous saves, call `const acknowledge = dialog.capturePersistence(panel)`
+immediately before capturing the submitted payload. Pass an array of attached
+controls or panels when that one operation persists all of them; a form containing
+unpersisted helper fields must not automatically acknowledge those helpers. After verifying the server's
+actual persistence, operation/record identity and complete field scope, invoke
+`acknowledge()` once. It replaces only that scope's baseline with the captured
+submitted state. Later edits, added/removed/replaced controls and unsaved fields
+elsewhere remain dirty; current control values are never overwritten.
+
+The Boolean return means the client baseline was updated, not that the server
+saved anything. Do not call the callback after a failed/uncertain operation,
+credential response or probe that did not persist the selected fields. A host
+must verify hidden-field effects too; a form or panel name alone does not define
+the server's persistence scope. No request, retry or acceptance is performed by
+this API. `dialog.dialogCapabilities.capturedPersistence === true` identifies
+support; an older library cannot acquire it by setting an option.
+
+An initial root baseline is required. Empty/unrelated selections, detached
+scopes, moved controls with different owners, reset/reopen or any intervening
+baseline acknowledgement reject the callback. Use one multi-panel capture for
+one operation, rather than independent callbacks that would invalidate each
+other. Every attempt is consumed once, invalidates older discard checkpoints
+when accepted and releases its retained submission snapshot. Drop an unused
+callback after a failed operation so its private transient snapshot can be
+collected. No values are returned through the callback or lifecycle events.
+
 `dialog.close()` returns a Promise of whether it closed. Clean dialogs still hide
 synchronously before the resolved Promise is returned. Repeated dirty close
 requests share one confirmation. If data changes during confirmation, an older
@@ -65,7 +91,7 @@ The form-state implementation is shared through `window.ZoorceFormState` in
 `zoorce-foundation-form-state.js`, loaded before the dialog controls by Layout.
 Custom editor hosts can construct an isolated tracker with `{ root, isElement }`,
 where `isElement` checks identities in the host's DOM realm. Its `markClean`,
-`hasUnsavedChanges`, `checkpoint` and `reset` methods never return control values.
+`capturePersistence`, `hasUnsavedChanges`, `checkpoint` and `reset` methods never return control values.
 `checkpoint()` returns a function that reports whether current values/control
 identities and acknowledgement/reset revision still match. Restoring identical
 values without an acknowledgement may match again; it is a state comparison,

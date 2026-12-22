@@ -16,6 +16,20 @@ function editor() {
   return { state, fields, panel };
 }
 
+function twoPanels() {
+  const ui = editor();
+  const otherPanel = { contains(field) { return field.parentElement === otherPanel; } };
+  const root = ui.panel.parentElement;
+  otherPanel.parentElement = root;
+  root.contains = candidate => candidate === ui.panel || candidate === otherPanel;
+  // Each root explicitly supplies the accepted DOM identity predicate.
+  const window = {}; vm.runInNewContext(source, { window });
+  ui.state = new window.ZoorceFormState({ root, isElement: scope => scope === ui.panel || scope === otherPanel });
+  const other = { type: 'text', name: 'policy', value: 'original policy', parentElement: otherPanel };
+  ui.fields.push(other);
+  return { ...ui, other, otherPanel };
+}
+
 test('one editor cannot acknowledge or reset another editor baseline', () => {
   const first = editor(), second = editor();
   first.state.markClean(); second.state.markClean();
@@ -82,4 +96,105 @@ test('tracker instances and checkpoint results expose no serialized form values'
   assert.equal(JSON.stringify(ui.state), '{}');
   assert.equal(JSON.stringify(unchanged()), 'true');
   assert.equal(Object.keys(unchanged).length, 0);
+});
+
+test('captured persistence acknowledges submitted values while newer edits stay dirty', () => {
+  const ui = editor(); ui.state.markClean(); ui.fields[0].value = 'submitted';
+  const acknowledge = ui.state.capturePersistence(); ui.fields[0].value = 'newer';
+  assert.equal(acknowledge(), true);
+  assert.equal(ui.fields[0].value, 'newer');
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+  ui.fields[0].value = 'submitted';
+  assert.equal(ui.state.hasUnsavedChanges(), false);
+});
+
+test('a captured panel cannot acknowledge another panel edits', () => {
+  const ui = twoPanels(); ui.state.markClean();
+  ui.fields[0].value = 'submitted basic'; ui.other.value = 'unsaved policy';
+  const acknowledge = ui.state.capturePersistence(ui.panel);
+  assert.equal(acknowledge(), true);
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+  ui.other.value = 'original policy';
+  assert.equal(ui.state.hasUnsavedChanges(), false);
+});
+
+test('one multi-panel acknowledgement captures a complete persistence scope atomically', () => {
+  const ui = twoPanels(); ui.state.markClean();
+  ui.fields[0].value = 'submitted basic'; ui.other.value = 'submitted policy';
+  const scopes = [ui.panel, ui.otherPanel];
+  const acknowledge = ui.state.capturePersistence(scopes); scopes.length = 0;
+  ui.other.value = 'newer policy';
+  assert.equal(acknowledge(), true);
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+  ui.other.value = 'submitted policy';
+  assert.equal(ui.state.hasUnsavedChanges(), false);
+});
+
+test('uninitialized capture cannot establish a baseline after a later open', () => {
+  const ui = editor();
+  const acknowledge = ui.state.capturePersistence(ui.panel); ui.state.markClean(); ui.fields[0].value = 'edited';
+  assert.equal(acknowledge(), false);
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+});
+
+for (const [name, selection] of [['empty', ui => []], ['foreign', ui => [{}]], ['partly foreign', ui => [ui.panel, {}]]]) {
+  test(`${name} scope selection cannot acknowledge any fields`, () => {
+    const ui = editor(); ui.state.markClean(); ui.fields[0].value = 'unsaved';
+    assert.equal(ui.state.capturePersistence(selection(ui))(), false);
+    assert.equal(ui.state.hasUnsavedChanges(), true);
+  });
+}
+
+test('detached selected panels invalidate a persistence acknowledgement', () => {
+  const ui = editor(); ui.state.markClean(); ui.fields[0].value = 'submitted';
+  const acknowledge = ui.state.capturePersistence(ui.panel);
+  ui.panel.parentElement.contains = () => false;
+  assert.equal(acknowledge(), false);
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+});
+
+for (const [name, invalidate] of [['another acknowledgement', state => state.markClean()], ['close/reopen', state => { state.reset(); state.markClean(); }]]) {
+  test(`${name} invalidates older submitted state`, () => {
+    const ui = editor(); ui.state.markClean(); ui.fields[0].value = 'old submitted';
+    const acknowledge = ui.state.capturePersistence(); invalidate(ui.state); ui.fields[0].value = 'newer edit';
+    assert.equal(acknowledge(), false);
+    assert.equal(ui.state.hasUnsavedChanges(), true);
+  });
+}
+
+test('a successful capture is consumed once and invalidates older discard checkpoints', () => {
+  const ui = editor(); ui.state.markClean(); ui.fields[0].value = 'submitted';
+  const unchanged = ui.state.checkpoint(), acknowledge = ui.state.capturePersistence();
+  assert.equal(acknowledge(), true); assert.equal(unchanged(), false);
+  ui.fields[0].value = 'newer'; assert.equal(acknowledge(), false);
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+});
+
+test('replacement controls after submit remain dirty even when their values match', () => {
+  const ui = editor(); ui.state.markClean(); ui.fields[0].value = 'submitted';
+  const acknowledge = ui.state.capturePersistence(ui.panel); ui.fields[0] = { ...ui.fields[0] };
+  assert.equal(acknowledge(), true);
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+});
+
+test('controls added or removed while saving are not silently acknowledged', () => {
+  const ui = editor(); ui.state.markClean();
+  const acknowledge = ui.state.capturePersistence(); ui.fields.splice(0, 1, { type: 'text', name: 'new', value: 'unsaved' });
+  assert.equal(acknowledge(), true);
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+});
+
+test('a captured control moved into another owner cannot acknowledge that owner', () => {
+  const ui = twoPanels(); ui.state.markClean(); ui.fields[0].value = 'submitted';
+  const acknowledge = ui.state.capturePersistence(ui.panel); ui.fields[0].parentElement = ui.otherPanel;
+  assert.equal(acknowledge(), false);
+  assert.equal(ui.state.hasUnsavedChanges(), true);
+});
+
+test('persistence callbacks expose only a Boolean and never serialize submitted fields', () => {
+  const ui = editor(); ui.state.markClean(); ui.fields[0].value = 'private-submission-canary';
+  const acknowledge = ui.state.capturePersistence();
+  assert.equal(Object.keys(acknowledge).length, 0);
+  assert.equal(JSON.stringify(acknowledge()), 'true');
+  assert.equal(JSON.stringify(ui.state), '{}');
 });
