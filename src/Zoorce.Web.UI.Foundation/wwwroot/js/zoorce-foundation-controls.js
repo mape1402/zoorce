@@ -147,6 +147,9 @@
       markClean();
     };
     const commitClose = () => {
+      // Recheck synchronous host prerequisites after any asynchronous discard prompt.
+      try { if (typeof root.canClose === 'function' && root.canClose() !== true) return false; }
+      catch { return false; }
       const previousOpener = opener;
       opener = null;
       root.hidden = true;
@@ -176,7 +179,9 @@
         .then(accepted => {
           if (!current()) return false;
           if (accepted !== true) { returnFocus?.focus(); return false; }
-          return commitClose();
+          const closed = commitClose();
+          if (!closed) returnFocus?.focus();
+          return closed;
         }).catch(() => {
           if (current()) { returnFocus?.focus(); emit(root, 'dialog:discard-error'); }
           return false;
@@ -188,6 +193,7 @@
     root.close = close;
     root.markClean = markClean;
     root.hasUnsavedChanges = hasUnsavedChanges;
+    root.dialogCapabilities = Object.freeze({ dirtyGuard: true, synchronousCloseGuard: true });
     root.querySelectorAll('[data-z-dialog-close]').forEach(button => button.addEventListener('click', () => void close('button')));
     root.addEventListener('click', event => {
       if (event.target === root && root.dataset.zDialogBackdrop === 'true') void close('backdrop');

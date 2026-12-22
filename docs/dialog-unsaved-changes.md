@@ -14,6 +14,15 @@ The root emits cancellable `zoorce:dialog:before-close` before dismissal with on
 prevent dismissal. Keyboard Escape is consumed by this dialog so a cancelled
 close cannot bubble into another dialog. Existing focus trapping remains.
 
+Hosts can assign a synchronous `dialog.canClose = () => !writePending` callback.
+The component rechecks it immediately before hiding, including after an awaited
+discard confirmation. Only literal true permits dismissal; false, exceptions or
+an asynchronous return keep the dialog open. This guards a write that starts
+while confirmation is visible. Keep backend authorization separate and never
+cancel or replay a write merely because dismissal was rejected.
+`dialog.dialogCapabilities.synchronousCloseGuard === true` identifies this
+source contract; setting a callback on an older component cannot add support.
+
 Hosts may assign `dialog.confirmDiscard = options => confirmationService(options)`
 to use their established confirmation UI. The callback may return a Boolean or
 a Promise; only literal true accepts. The options contain title, message,

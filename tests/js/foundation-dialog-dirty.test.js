@@ -236,3 +236,24 @@ test('unrelated scopes cannot acknowledge unsaved dialog data', () => {
   assert.equal(ui.root.markClean(ui.opener), false);
   assert.equal(ui.root.hasUnsavedChanges(), true);
 });
+
+test('a host prerequisite that changes during discard confirmation prevents dismissal', async () => {
+  let decide, pending = false;
+  const ui = createPage({ confirm: () => new Promise(resolve => { decide = resolve; }) });
+  ui.root.canClose = () => !pending;
+  ui.field.value = 'edited';
+  const closing = ui.root.close(); await Promise.resolve();
+  pending = true; decide(true);
+  assert.equal(await closing, false);
+  assert.equal(ui.root.hidden, false);
+  assert.equal(ui.field.value, 'edited');
+});
+
+for (const gate of [() => false, () => { throw new Error('private-gate-canary'); }, () => Promise.resolve(true)]) {
+  test('a non-synchronous or unconfirmed host prerequisite keeps even a clean dialog open', async () => {
+    const ui = createPage(); ui.root.canClose = gate;
+    assert.equal(await ui.root.close(), false);
+    assert.equal(ui.root.hidden, false);
+    assert.equal(ui.events.some(event => event.type === 'zoorce:dialog:close'), false);
+  });
+}
