@@ -19,7 +19,7 @@ function dialogPage() {
   vm.runInNewContext(source, { document, HTMLElement: Element, CustomEvent: class {}, getComputedStyle: () => ({ visibility: 'visible' }) });
   const opener = make('button');
   root.open(opener);
-  return { root, panel, input, last, opener, document, key(key, shiftKey = false) { let prevented = false; handlers.keydown({ key, shiftKey, preventDefault() { prevented = true; } }); return prevented; } };
+  return { root, panel, input, last, opener, document, key(key, shiftKey = false) { let prevented = false; handlers.keydown({ key, shiftKey, preventDefault() { prevented = true; }, stopPropagation() {} }); return prevented; } };
 }
 
 for (const reverse of [false, true]) {
