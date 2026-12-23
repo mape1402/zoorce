@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-controls.js'), 'utf8');
+const formStateSource = fs.readFileSync(path.join(__dirname, '../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-form-state.js'), 'utf8');
 
 function createPage({ guarded = true, confirm = () => false } = {}) {
   const events = [], prompts = [], handlers = new Map();
@@ -26,7 +27,7 @@ function createPage({ guarded = true, confirm = () => false } = {}) {
     dispatchEvent(event) { event.target = root; events.push(event); for (const handler of handlers.get(event.type) || []) handler(event); return !event.defaultPrevented; }
   };
   const window = { confirm(message) { prompts.push({ message }); return confirm({ message }); } };
-  vm.runInNewContext(source, { document, window, HTMLElement: Element, CustomEvent: Event, getComputedStyle: () => ({ visibility: 'visible' }) });
+  vm.runInNewContext(formStateSource + source, { document, window, HTMLElement: Element, CustomEvent: Event, getComputedStyle: () => ({ visibility: 'visible' }) });
   const opener = new Element();
   root.open(opener);
   root.confirmDiscard = options => { prompts.push(options); return confirm(options); };
@@ -235,3 +236,36 @@ test('unrelated scopes cannot acknowledge unsaved dialog data', () => {
   assert.equal(ui.root.markClean(ui.opener), false);
   assert.equal(ui.root.hasUnsavedChanges(), true);
 });
+
+test('a host prerequisite that changes during discard confirmation prevents dismissal', async () => {
+  let decide, pending = false;
+  const ui = createPage({ confirm: () => new Promise(resolve => { decide = resolve; }) });
+  ui.root.canClose = () => !pending;
+  ui.field.value = 'edited';
+  const closing = ui.root.close(); await Promise.resolve();
+  pending = true; decide(true);
+  assert.equal(await closing, false);
+  assert.equal(ui.root.hidden, false);
+  assert.equal(ui.field.value, 'edited');
+});
+
+test('the Dialog persistence callback cannot acknowledge newer edits made during a save', async () => {
+  const ui = createPage(); ui.field.value = 'submitted';
+  assert.equal(ui.root.dialogCapabilities.capturedPersistence, true);
+  const acknowledge = ui.root.capturePersistence();
+  ui.field.value = 'newer';
+  assert.equal(acknowledge(), true);
+  assert.equal(await ui.root.close(), false);
+  assert.equal(ui.root.hidden, false);
+  assert.equal(ui.field.value, 'newer');
+  assert.equal(ui.prompts.length, 1);
+});
+
+for (const gate of [() => false, () => { throw new Error('private-gate-canary'); }, () => Promise.resolve(true)]) {
+  test('a non-synchronous or unconfirmed host prerequisite keeps even a clean dialog open', async () => {
+    const ui = createPage(); ui.root.canClose = gate;
+    assert.equal(await ui.root.close(), false);
+    assert.equal(ui.root.hidden, false);
+    assert.equal(ui.events.some(event => event.type === 'zoorce:dialog:close'), false);
+  });
+}
