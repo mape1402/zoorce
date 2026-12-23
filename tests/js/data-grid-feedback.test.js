@@ -109,6 +109,30 @@ test('failed load reports an error without claiming the dataset is empty', async
     assert.equal(grid.nodes['[data-z-grid-loading]'].hidden, true);
 });
 
+for (const reason of [Object.assign(new Error('adapter timeout'), { name: 'AbortError' }), null, 'adapter failed']) {
+    test(`an active adapter failure always produces visible error feedback: ${String(reason)}`, async () => {
+        const grid = createGrid();
+        grid.requests[0].reject(reason);
+        await settle();
+        assert.equal(grid.nodes['[data-z-grid-state]'].textContent, 'Unable to load records.');
+        assert.equal(grid.nodes['[data-z-grid-empty]'].hidden, true);
+        assert.equal(grid.attributes.get('aria-busy'), 'false');
+    });
+}
+
+test('an aborted superseded adapter cannot replace current search feedback with an error', async () => {
+    const grid = createGrid();
+    grid.search('latest');
+    grid.requests[0].reject(null);
+    await settle();
+    assert.equal(grid.nodes['[data-z-grid-state]'].textContent, 'Searching…');
+    assert.equal(grid.attributes.get('aria-busy'), 'true');
+    grid.runDebounce();
+    grid.requests[1].resolve({ items: [] });
+    await settle();
+    assert.equal(grid.nodes['[data-z-grid-state]'].textContent, '');
+});
+
 test('explicit loading configuration can hide previous rows and disable visual feedback', async () => {
     const grid = createGrid({ loading: { enabled: false, keepPreviousContent: false } });
     assert.equal(grid.body.hidden, true);

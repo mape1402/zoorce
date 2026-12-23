@@ -167,7 +167,7 @@
                 this.setState("");
                 dispatch(this.root, "zoorce:grid:loaded", { page, append, result });
             } catch (error) {
-                if (this.requestController === request && !this.disposed && error.name !== "AbortError") {
+                if (this.requestController === request && !this.disposed && !request.signal.aborted) {
                     this.setState("Unable to load records.");
                     dispatch(this.root, "zoorce:grid:error", { error });
                 }
