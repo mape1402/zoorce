@@ -24,6 +24,7 @@
             button.setAttribute("aria-pressed", String(dark));
             button.setAttribute("aria-label", action);
             button.setAttribute("title", action);
+            button.setAttribute("data-z-tooltip-text", action);
             const icon = button.querySelector(".z-theme-icon");
             if (icon) icon.textContent = dark ? "◐" : "☼";
         });
@@ -117,9 +118,12 @@
         document.querySelectorAll("[data-z-sidebar-toggle]").forEach(button => {
             const expanded = desktop ? !sidebarCollapsed : mobileSidebarOpen;
             button.setAttribute("aria-expanded", String(expanded));
-            button.setAttribute("aria-label", desktop
+            const label = desktop
                 ? expanded ? "Collapse navigation" : "Expand navigation"
-                : mobileSidebarOpen ? "Close navigation" : "Open navigation");
+                : mobileSidebarOpen ? "Close navigation" : "Open navigation";
+            button.setAttribute("aria-label", label);
+            button.setAttribute("title", label);
+            button.setAttribute("data-z-tooltip-text", label);
         });
     };
     const setSidebarCollapsed = (collapsed, persist = true) => {
@@ -304,6 +308,8 @@
         dismiss.type = "button";
         dismiss.dataset.zToastDismiss = "";
         dismiss.setAttribute("aria-label", "Dismiss notification");
+        dismiss.setAttribute("title", "Dismiss notification");
+        dismiss.setAttribute("data-z-tooltip-text", "Dismiss notification");
         dismiss.textContent = "×";
         item.append(symbol, copy, dismiss);
         toastStack.prepend(item);
