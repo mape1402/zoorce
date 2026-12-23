@@ -1,6 +1,6 @@
 # Zoorce Code
 
-[![Build](https://github.com/mape1402/zoorce/actions/workflows/build-and-release.yml/badge.svg?branch=main)](https://github.com/mape1402/zoorce/actions/workflows/build-and-release.yml)
+[![Build](https://github.com/mape1402/zoorce/actions/workflows/library-verification.yml/badge.svg?branch=main)](https://github.com/mape1402/zoorce/actions/workflows/library-verification.yml)
 [![NuGet](https://img.shields.io/nuget/v/Zoorce.Web.UI?logo=nuget&label=NuGet)](https://www.nuget.org/packages/Zoorce.Web.UI)
 [![Downloads](https://img.shields.io/nuget/dt/Zoorce.Web.UI?logo=nuget&label=downloads)](https://www.nuget.org/packages/Zoorce.Web.UI)
 [![Coverage](https://img.shields.io/badge/coverage-%E2%89%A590%25-2ea44f)](docs/testing.md)
@@ -314,3 +314,7 @@ See [component customization](docs/components.md), [architecture](docs/architect
 ## License
 
 Zoorce is licensed under the [MIT License](LICENSE). Copyright © 2026 Elysium Coding.
+
+## Delivery verification
+
+PR/main and release-source workflows verify only; they cannot publish packages. The approved private controller handles exact-source private builds and accepted final release gates. All13explicit outputs, Node24CSS/JS and the existing90percent scoped line gate are preserved. See docs/delivery-verification.md.
