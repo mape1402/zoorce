@@ -9,7 +9,7 @@
     var footerClasses = $"z-component-dialog-footer {Model.FooterCssClass}".Trim();
     var inlineStyle = Model.FixedHeight is null ? null : $"--z-component-dialog-fixed-height: {Model.FixedHeight};";
 }
-<div id="@Model.Id" class="z-dialog-layer z-component-dialog-layer" data-z-component-dialog data-z-dialog-backdrop="@Model.CloseOnBackdrop.ToString().ToLowerInvariant()" hidden>
+<div id="@Model.Id" class="z-dialog-layer z-component-dialog-layer" data-z-component-dialog data-z-dialog-backdrop="@Model.CloseOnBackdrop.ToString().ToLowerInvariant()" data-z-dialog-guard-unsaved="@Model.GuardUnsavedChanges.ToString().ToLowerInvariant()" data-z-dialog-discard-message="@Model.DiscardChangesMessage" hidden>
     <section class="@dialogClasses" style="@inlineStyle" role="dialog" aria-modal="true" aria-labelledby="@titleId" tabindex="-1" data-z-dialog-focus>
         @if (!hasVisualHeader || usesCustomHeader)
         {

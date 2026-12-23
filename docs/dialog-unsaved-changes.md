@@ -1,0 +1,50 @@
+# Guarding form dialog dismissal
+
+Set `ZoorceDialogOptions.GuardUnsavedChanges = true` to protect changed form
+controls in a generic Foundation dialog, including wizard forms. The default is
+false for existing hosts. `DiscardChangesMessage` customizes the prompt text.
+The reusable guard handles close buttons, backdrop, Escape and `dialog.close()`.
+It compares current form state with the baseline captured after the open event,
+including values in hidden wizard panels, checkbox/radio selection, multi-selects,
+file metadata and contenteditable markup. Hidden input tokens and action buttons
+are excluded. No form reset or backend mutation is performed by dismissal.
+
+The root emits cancellable `zoorce:dialog:before-close` before dismissal with only
+`id`, `reason` (programmatic, button, backdrop or escape) and `dirty`. A handler may
+prevent dismissal. Keyboard Escape is consumed by this dialog so a cancelled
+close cannot bubble into another dialog. Existing focus trapping remains.
+
+Hosts may assign `dialog.confirmDiscard = options => confirmationService(options)`
+to use their established confirmation UI. The callback may return a Boolean or
+a Promise; only literal true accepts. The options contain title, message,
+confirmText, cancelText and type. Without a callback, the standalone component
+uses browser confirmation. Rejection or callback failure keeps the form open;
+failure emits `zoorce:dialog:discard-error` without private exception details.
+Form values stay in transient private memory and never enter lifecycle events,
+storage, logs or network calls through this component.
+
+`dialog.hasUnsavedChanges()` reports a Boolean. After a confirmed successful save,
+call `dialog.markClean()` to acknowledge the persisted state, then close or keep
+editing. Do not mark clean at request start or after a failed save. A save that
+returns an unconfirmed outcome has not established a new baseline. Reopening a
+closed dialog captures its newly initialized data; reopening an already visible
+guarded dialog keeps its current baseline. Initialize asynchronous data before
+marking clean, and acknowledge a reset only after the host completes it.
+
+When a wizard persists one panel at a time, call `dialog.markClean(panelElement)`
+for that attached descendant only. This preserves unsaved state in other panels
+and accounts for controls replaced within the same panel. An unrelated scope is
+rejected. A whole-dialog acknowledgement is appropriate only when its entire
+tracked form state is known to be saved; saving one step cannot establish that.
+
+`dialog.close()` returns a Promise of whether it closed. Clean dialogs still hide
+synchronously before the resolved Promise is returned. Repeated dirty close
+requests share one confirmation. If data changes during confirmation, an older
+acceptance cannot discard newer edits. A baseline acknowledgement or close/reopen
+also invalidates an outstanding confirmation. Successful dismissal returns focus
+to the opener; cancelled confirmation restores the prior editing focus.
+
+This API belongs to the changed Foundation source. Existing published packages
+do not gain it automatically. Qualify matching library/consumer versions and
+actual browser, keyboard and assistive behavior before adoption. In particular,
+do not treat changing an option or local source as an installed host upgrade.
