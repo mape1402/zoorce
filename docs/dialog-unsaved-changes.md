@@ -8,11 +8,24 @@ It compares current form state with the baseline captured after the open event,
 including values in hidden wizard panels, checkbox/radio selection, multi-selects,
 file metadata and contenteditable markup. Hidden input tokens and action buttons
 are excluded. No form reset or backend mutation is performed by dismissal.
+Use `data-z-form-state-ignore` only on explicitly nonpersisted UI helpers, such
+as an environment-option search query. Those fields are excluded from baseline
+and capture comparisons; editable persisted fields must retain tracking.
+`dialogCapabilities.ignoredFormHelpers === true` identifies this source support.
 
 The root emits cancellable `zoorce:dialog:before-close` before dismissal with only
 `id`, `reason` (programmatic, button, backdrop or escape) and `dirty`. A handler may
 prevent dismissal. Keyboard Escape is consumed by this dialog so a cancelled
 close cannot bubble into another dialog. Existing focus trapping remains.
+
+Hosts can assign a synchronous `dialog.canClose = () => !writePending` callback.
+The component rechecks it immediately before hiding, including after an awaited
+discard confirmation. Only literal true permits dismissal; false, exceptions or
+an asynchronous return keep the dialog open. This guards a write that starts
+while confirmation is visible. Keep backend authorization separate and never
+cancel or replay a write merely because dismissal was rejected.
+`dialog.dialogCapabilities.synchronousCloseGuard === true` identifies this
+source contract; setting a callback on an older component cannot add support.
 
 Hosts may assign `dialog.confirmDiscard = options => confirmationService(options)`
 to use their established confirmation UI. The callback may return a Boolean or
@@ -36,6 +49,35 @@ for that attached descendant only. This preserves unsaved state in other panels
 and accounts for controls replaced within the same panel. An unrelated scope is
 rejected. A whole-dialog acknowledgement is appropriate only when its entire
 tracked form state is known to be saved; saving one step cannot establish that.
+An initial whole-root baseline must exist before acknowledging an individual
+panel. A scoped first acknowledgement returns false rather than silently
+acknowledging unrelated controls.
+
+For asynchronous saves, call `const acknowledge = dialog.capturePersistence(panel)`
+immediately before capturing the submitted payload. Pass an array of attached
+controls or panels when that one operation persists all of them; a form containing
+unpersisted helper fields must not automatically acknowledge those helpers. After verifying the server's
+actual persistence, operation/record identity and complete field scope, invoke
+`acknowledge()` once. It replaces only that scope's baseline with the captured
+submitted state. Later edits, added/removed/replaced controls and unsaved fields
+elsewhere remain dirty; current control values are never overwritten.
+
+The Boolean return means the client baseline was updated, not that the server
+saved anything. Do not call the callback after a failed/uncertain operation,
+credential response or probe that did not persist the selected fields. A host
+must verify hidden-field effects too; a form or panel name alone does not define
+the server's persistence scope. No request, retry or acceptance is performed by
+this API. `dialog.dialogCapabilities.capturedPersistence === true` identifies
+support; an older library cannot acquire it by setting an option.
+
+An initial root baseline is required. Empty/unrelated selections, detached
+scopes, moved controls with different owners, reset/reopen or any intervening
+baseline acknowledgement reject the callback. Use one multi-panel capture for
+one operation, rather than independent callbacks that would invalidate each
+other. Every attempt is consumed once, invalidates older discard checkpoints
+when accepted and releases its retained submission snapshot. Drop an unused
+callback after a failed operation so its private transient snapshot can be
+collected. No values are returned through the callback or lifecycle events.
 
 `dialog.close()` returns a Promise of whether it closed. Clean dialogs still hide
 synchronously before the resolved Promise is returned. Repeated dirty close
@@ -48,3 +90,27 @@ This API belongs to the changed Foundation source. Existing published packages
 do not gain it automatically. Qualify matching library/consumer versions and
 actual browser, keyboard and assistive behavior before adoption. In particular,
 do not treat changing an option or local source as an installed host upgrade.
+
+The form-state implementation is shared through `window.ZoorceFormState` in
+`zoorce-foundation-form-state.js`, loaded before the dialog controls by Layout.
+Custom editor hosts can construct an isolated tracker with `{ root, isElement }`,
+where `isElement` checks identities in the host's DOM realm. Its `markClean`,
+`capturePersistence`, `hasUnsavedChanges`, `checkpoint` and `reset` methods never return control values.
+`checkpoint()` returns a function that reports whether current values/control
+identities and acknowledgement/reset revision still match. Restoring identical
+values without an acknowledgement may match again; it is a state comparison,
+not a history of every input event. The callback retains private transient state;
+release it after the bounded confirmation completes. `reset()` releases the
+baseline, invalidates older checkpoints and leaves inputs unchanged.
+
+The tracker alone does not own close routes, focus, confirmations, request
+authorization or persistence acknowledgements. A custom drawer must integrate
+those explicitly; constructing a tracker does not guard its close button. Hosts
+must not acknowledge unrelated panels, pending/uncertain writes or newer edits.
+Existing dialogs use the same service and retain their before-close events,
+coalescing and stale-confirmation rules. No per-host copy of the form algorithm
+is required. The new asset, changed dialog controls and Layout include must ship
+as a matched source/dependency set. Manual Foundation-only hosts must add the
+state asset before controls too. Reverting requires restoring that matched set;
+no persisted data or server mutation is undone. Published 1.4.0 and existing
+Krackend custom drawers have not adopted this service by changing local source.
