@@ -25,7 +25,8 @@ public sealed class ZoorceDialogViewComponent : ViewComponent
             BodyCssClass = NormalizeCssClasses(options.BodyCssClass),
             FooterCssClass = NormalizeCssClasses(options.FooterCssClass),
             Size = size,
-            FixedHeight = TrimOrNull(options.FixedHeight)
+            FixedHeight = TrimOrNull(options.FixedHeight),
+            DiscardChangesMessage = TrimOrNull(options.DiscardChangesMessage) ?? "Discard unsaved changes?"
         });
     }
 

@@ -1,7 +1,7 @@
 @model Zoorce.Web.UI.Layout.Components.ZoorceTopBarModel
 <header class="z-topbar">
     <div class="z-topbar-start">
-        <button class="z-icon-button z-sidebar-toggle" type="button" data-z-sidebar-toggle aria-label="Collapse navigation" aria-controls="zoorce-sidebar" aria-expanded="true">
+        <button class="z-icon-button z-sidebar-toggle" type="button" data-z-sidebar-toggle aria-label="Collapse navigation" title="Collapse navigation" data-z-tooltip-text="Collapse navigation" aria-controls="zoorce-sidebar" aria-expanded="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
         @if (Model.Back?.Visible == true)
@@ -9,11 +9,11 @@
             var label = string.IsNullOrWhiteSpace(Model.Back.Label) ? "Back" : Model.Back.Label;
             @if (!string.IsNullOrWhiteSpace(Model.Back.Url))
             {
-                <a class="z-icon-button z-topbar-back" href="@Url.Content(Model.Back.Url.Trim())" data-z-topbar-back aria-label="@label" title="@label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7" /></svg></a>
+                <a class="z-icon-button z-topbar-back" href="@Url.Content(Model.Back.Url.Trim())" data-z-topbar-back aria-label="@label" title="@label" data-z-tooltip-text="@label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7" /></svg></a>
             }
             else
             {
-                <button class="z-icon-button z-topbar-back" type="button" data-z-topbar-back aria-label="@label" title="@label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7" /></svg></button>
+                <button class="z-icon-button z-topbar-back" type="button" data-z-topbar-back aria-label="@label" title="@label" data-z-tooltip-text="@label"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7" /></svg></button>
             }
         }
         <div class="z-topbar-context">
@@ -25,8 +25,8 @@
         <button class="z-command-trigger" type="button" data-z-command-open aria-haspopup="dialog">
             <span aria-hidden="true">⌕</span><span>Quick search</span><kbd>Ctrl K</kbd>
         </button>
-        <button class="z-theme-toggle" type="button" data-z-theme-toggle aria-label="Switch color mode" aria-pressed="@Model.StartsDark.ToString().ToLowerInvariant()">
-            <span class="z-theme-icon" aria-hidden="true">☼</span><span data-z-theme-label>Light</span>
+        <button class="z-theme-toggle" type="button" data-z-theme-toggle aria-label="@(Model.StartsDark ? "Switch to light mode" : "Switch to dark mode")" title="@(Model.StartsDark ? "Switch to light mode" : "Switch to dark mode")" data-z-tooltip-text="@(Model.StartsDark ? "Switch to light mode" : "Switch to dark mode")" aria-pressed="@Model.StartsDark.ToString().ToLowerInvariant()">
+            <span class="z-theme-icon" aria-hidden="true">@(Model.StartsDark ? "◐" : "☼")</span><span data-z-theme-label>@(Model.StartsDark ? "Theme: Dark" : "Theme: Light")</span>
         </button>
         @if (Model.ThemeSelector is not null)
         {

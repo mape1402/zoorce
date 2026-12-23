@@ -9,6 +9,29 @@ namespace Zoorce.Web.UI.Tests;
 /// <summary>Verifies the contracts added for the reusable foundation, navigation, and advanced-selection controls.</summary>
 public sealed class PendingControlsContractTests
 {
+    [Theory]
+    [InlineData(null, "Discard unsaved changes?")]
+    [InlineData("  ", "Discard unsaved changes?")]
+    [InlineData(" Discard this draft? ", "Discard this draft?")]
+    public void DialogPreservesExplicitDirtyGuardAndNormalizesItsMessage(string? message, string expected)
+    {
+        var result = Assert.IsType<ViewViewComponentResult>(new ZoorceDialogViewComponent().Invoke(new ZoorceDialogOptions
+        {
+            Id = "guarded", Title = "Editor", GuardUnsavedChanges = true, DiscardChangesMessage = message!
+        }));
+        var model = Assert.IsType<ZoorceDialogOptions>(result.ViewData!.Model);
+        Assert.True(model.GuardUnsavedChanges);
+        Assert.Equal(expected, model.DiscardChangesMessage);
+    }
+
+    [Fact]
+    public void ExistingDialogsDoNotOptIntoDirtyConfirmationImplicitly()
+    {
+        var result = Assert.IsType<ViewViewComponentResult>(new ZoorceDialogViewComponent().Invoke(new ZoorceDialogOptions
+        { Id = "ordinary", Title = "Editor" }));
+        Assert.False(Assert.IsType<ZoorceDialogOptions>(result.ViewData!.Model).GuardUnsavedChanges);
+    }
+
     [Fact]
     public void Advanced_selection_fields_expose_distinct_render_kinds_and_normalize_defaults()
     {

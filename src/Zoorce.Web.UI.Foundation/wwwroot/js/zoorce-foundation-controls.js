@@ -133,26 +133,74 @@
   document.querySelectorAll('[data-z-component-dialog]').forEach(root => {
     const dialog = root.querySelector('[data-z-dialog-focus]');
     let opener = null;
+    let pendingClose = null;
+    const formState = new window.ZoorceFormState({ root, isElement: scope => scope instanceof HTMLElement });
+    const markClean = scope => formState.markClean(scope);
+    const hasUnsavedChanges = () => formState.hasUnsavedChanges();
     const open = (source = document.activeElement) => {
+      if (!root.hidden && root.dataset.zDialogGuardUnsaved === 'true') { dialog.focus(); return; }
       opener = source instanceof HTMLElement ? source : null;
       root.hidden = false;
+      pendingClose = null;
       dialog.focus();
       emit(root, 'dialog:open');
+      markClean();
     };
-    const close = () => {
-      if (root.hidden) return;
+    const commitClose = () => {
+      // Recheck synchronous host prerequisites after any asynchronous discard prompt.
+      try { if (typeof root.canClose === 'function' && root.canClose() !== true) return false; }
+      catch { return false; }
+      const previousOpener = opener;
+      opener = null;
       root.hidden = true;
+      formState.reset();
       emit(root, 'dialog:close');
-      opener?.focus();
+      if (root.hidden) previousOpener?.focus();
+      return true;
+    };
+    const close = (reason = 'programmatic') => {
+      if (root.hidden) return Promise.resolve(false);
+      const dirty = hasUnsavedChanges();
+      if (pendingClose && dirty) return pendingClose;
+      const beforeClose = new CustomEvent('zoorce:dialog:before-close', {
+        bubbles: true, cancelable: true, detail: { id: root.id,
+          reason: ['programmatic', 'button', 'backdrop', 'escape'].includes(reason) ? reason : 'programmatic', dirty }
+      });
+      if (root.dispatchEvent(beforeClose) === false) return Promise.resolve(false);
+      if (root.dataset.zDialogGuardUnsaved !== 'true' || !hasUnsavedChanges()) return Promise.resolve(commitClose());
+
+      const unchanged = formState.checkpoint();
+      const returnFocus = document.activeElement;
+      const current = () => !root.hidden && unchanged();
+      const options = { title: 'Unsaved changes', message: root.dataset.zDialogDiscardMessage || 'Discard unsaved changes?',
+        confirmText: 'Discard', cancelText: 'Keep editing', type: 'warning' };
+      const request = Promise.resolve().then(() => typeof root.confirmDiscard === 'function'
+        ? root.confirmDiscard(options) : window.confirm(options.message))
+        .then(accepted => {
+          if (!current()) return false;
+          if (accepted !== true) { returnFocus?.focus(); return false; }
+          const closed = commitClose();
+          if (!closed) returnFocus?.focus();
+          return closed;
+        }).catch(() => {
+          if (current()) { returnFocus?.focus(); emit(root, 'dialog:discard-error'); }
+          return false;
+        }).finally(() => { if (pendingClose === request) pendingClose = null; });
+      pendingClose = request;
+      return request;
     };
     root.open = open;
     root.close = close;
-    root.querySelectorAll('[data-z-dialog-close]').forEach(button => button.addEventListener('click', close));
+    root.markClean = markClean;
+    root.capturePersistence = scope => formState.capturePersistence(scope);
+    root.hasUnsavedChanges = hasUnsavedChanges;
+    root.dialogCapabilities = Object.freeze({ dirtyGuard: true, synchronousCloseGuard: true, capturedPersistence: true, ignoredFormHelpers: true });
+    root.querySelectorAll('[data-z-dialog-close]').forEach(button => button.addEventListener('click', () => void close('button')));
     root.addEventListener('click', event => {
-      if (event.target === root && root.dataset.zDialogBackdrop === 'true') close();
+      if (event.target === root && root.dataset.zDialogBackdrop === 'true') void close('backdrop');
     });
     root.addEventListener('keydown', event => {
-      if (event.key === 'Escape') close();
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); void close('escape'); }
       if (event.key === 'Tab') {
         const items = [...dialog.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
           .filter(item => item.tabIndex >= 0 && !item.closest('[hidden],[inert]') && item.getClientRects().length > 0 && getComputedStyle(item).visibility !== 'hidden');

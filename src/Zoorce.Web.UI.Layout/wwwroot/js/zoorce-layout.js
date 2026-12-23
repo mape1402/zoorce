@@ -18,10 +18,15 @@
     const mode = () => root.dataset.zoorceTheme === "light" ? "light" : "dark";
     const updateThemeControls = () => {
         const dark = mode() === "dark";
-        document.querySelectorAll("[data-z-theme-label]").forEach(label => label.textContent = dark ? "Light" : "Dark");
+        const action = dark ? "Switch to light mode" : "Switch to dark mode";
+        document.querySelectorAll("[data-z-theme-label]").forEach(label => label.textContent = dark ? "Theme: Dark" : "Theme: Light");
         document.querySelectorAll("[data-z-theme-toggle]").forEach(button => {
             button.setAttribute("aria-pressed", String(dark));
-            button.querySelector(".z-theme-icon").textContent = dark ? "☼" : "◐";
+            button.setAttribute("aria-label", action);
+            button.setAttribute("title", action);
+            button.setAttribute("data-z-tooltip-text", action);
+            const icon = button.querySelector(".z-theme-icon");
+            if (icon) icon.textContent = dark ? "◐" : "☼";
         });
     };
     const getThemePresetEntry = preset => Object.prototype.hasOwnProperty.call(themePresetCatalog, preset) ? themePresetCatalog[preset] : null;
@@ -113,9 +118,12 @@
         document.querySelectorAll("[data-z-sidebar-toggle]").forEach(button => {
             const expanded = desktop ? !sidebarCollapsed : mobileSidebarOpen;
             button.setAttribute("aria-expanded", String(expanded));
-            button.setAttribute("aria-label", desktop
+            const label = desktop
                 ? expanded ? "Collapse navigation" : "Expand navigation"
-                : mobileSidebarOpen ? "Close navigation" : "Open navigation");
+                : mobileSidebarOpen ? "Close navigation" : "Open navigation";
+            button.setAttribute("aria-label", label);
+            button.setAttribute("title", label);
+            button.setAttribute("data-z-tooltip-text", label);
         });
     };
     const setSidebarCollapsed = (collapsed, persist = true) => {
@@ -300,6 +308,8 @@
         dismiss.type = "button";
         dismiss.dataset.zToastDismiss = "";
         dismiss.setAttribute("aria-label", "Dismiss notification");
+        dismiss.setAttribute("title", "Dismiss notification");
+        dismiss.setAttribute("data-z-tooltip-text", "Dismiss notification");
         dismiss.textContent = "×";
         item.append(symbol, copy, dismiss);
         toastStack.prepend(item);

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-controls.js'), 'utf8');
+const formStateSource = fs.readFileSync(path.join(__dirname, '../../src/Zoorce.Web.UI.Foundation/wwwroot/js/zoorce-foundation-form-state.js'), 'utf8');
 
 function dialogPage() {
   const document = { activeElement: null, querySelectorAll: selector => selector === '[data-z-component-dialog]' ? [root] : [], addEventListener() {} };
@@ -16,10 +17,10 @@ function dialogPage() {
   });
   const handlers = {};
   const root = { id: 'test', hidden: true, dataset: {}, querySelector() { return panel; }, querySelectorAll() { return []; }, addEventListener(name, callback) { handlers[name] = callback; }, dispatchEvent() {} };
-  vm.runInNewContext(source, { document, HTMLElement: Element, CustomEvent: class {}, getComputedStyle: () => ({ visibility: 'visible' }) });
+  vm.runInNewContext(formStateSource + source, { document, window: {}, HTMLElement: Element, CustomEvent: class {}, getComputedStyle: () => ({ visibility: 'visible' }) });
   const opener = make('button');
   root.open(opener);
-  return { root, panel, input, last, opener, document, key(key, shiftKey = false) { let prevented = false; handlers.keydown({ key, shiftKey, preventDefault() { prevented = true; } }); return prevented; } };
+  return { root, panel, input, last, opener, document, key(key, shiftKey = false) { let prevented = false; handlers.keydown({ key, shiftKey, preventDefault() { prevented = true; }, stopPropagation() {} }); return prevented; } };
 }
 
 for (const reverse of [false, true]) {
