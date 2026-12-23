@@ -6,7 +6,7 @@
         <article class="z-toast z-toast-@toast.Kind.ToString().ToLowerInvariant()" data-z-toast-item data-z-timeout="@toast.DurationMilliseconds" role="status">
             <span class="z-toast-symbol" aria-hidden="true"></span>
             <div><strong>@toast.Title</strong><p>@toast.Message</p></div>
-            <button type="button" class="z-toast-dismiss" data-z-toast-dismiss aria-label="Dismiss notification">×</button>
+            <button type="button" class="z-toast-dismiss" data-z-toast-dismiss aria-label="Dismiss notification" title="Dismiss notification" data-z-tooltip-text="Dismiss notification">×</button>
         </article>
     }
 </div>

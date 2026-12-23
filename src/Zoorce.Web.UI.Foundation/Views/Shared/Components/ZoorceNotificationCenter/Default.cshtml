@@ -4,7 +4,7 @@
     var panelId = $"{Model.Id}-panel";
 }
 <section id="@Model.Id" class="z-notification-center" data-z-notification-center>
-    <button id="@($"{Model.Id}-trigger")" class="z-icon-button z-notification-trigger" type="button" data-z-notification-trigger aria-label="@Model.Label" aria-controls="@panelId" aria-expanded="false">
+    <button id="@($"{Model.Id}-trigger")" class="z-icon-button z-notification-trigger" type="button" data-z-notification-trigger aria-label="@Model.Label" title="@Model.Label" data-z-tooltip-text="@Model.Label" aria-controls="@panelId" aria-expanded="false">
         @if (Model.TriggerIcon is not null) { @Model.TriggerIcon }
         else { <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg> }
         @if (unread > 0) { <b data-z-notification-count>@unread</b> }

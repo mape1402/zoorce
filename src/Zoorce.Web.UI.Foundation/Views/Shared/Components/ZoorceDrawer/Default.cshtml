@@ -14,7 +14,7 @@
                 <h2 id="@titleId">@Model.Title</h2>
                 @if (Model.Description is not null) { <p id="@descriptionId">@Model.Description</p> }
             </div>
-            @if (Model.ShowCloseButton) { <button class="z-icon-button" type="button" data-z-drawer-close aria-label="Close @Model.Title">×</button> }
+            @if (Model.ShowCloseButton) { <button class="z-icon-button" type="button" data-z-drawer-close aria-label="Close @Model.Title" title="Close @Model.Title" data-z-tooltip-text="Close @Model.Title">×</button> }
         </header>
         @if (Model.Body is not null) { <div class="z-component-drawer-body">@Model.Body</div> }
         @if (Model.Footer is not null) { <footer class="z-component-drawer-footer">@Model.Footer</footer> }

@@ -34,12 +34,12 @@
                 {
                     <h2 id="@titleId">@Model.Title</h2>
                 }
-                @if (Model.ShowCloseButton) { <button type="button" class="z-icon-button" aria-label="Close dialog" data-z-dialog-close>×</button> }
+                @if (Model.ShowCloseButton) { <button type="button" class="z-icon-button" aria-label="Close dialog" title="Close dialog" data-z-tooltip-text="Close dialog" data-z-dialog-close>×</button> }
             </header>
         }
         else if (Model.ShowCloseButton)
         {
-            <button type="button" class="z-icon-button z-component-dialog-close-floating" aria-label="Close dialog" data-z-dialog-close>×</button>
+            <button type="button" class="z-icon-button z-component-dialog-close-floating" aria-label="Close dialog" title="Close dialog" data-z-tooltip-text="Close dialog" data-z-dialog-close>×</button>
         }
         @if (Model.Body is not null) { <div class="@bodyClasses">@Model.Body</div> }
         @if (Model.Footer is not null) { <footer class="@footerClasses">@Model.Footer</footer> }

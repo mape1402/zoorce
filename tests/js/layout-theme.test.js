@@ -54,6 +54,7 @@ for (const initialMode of ['dark', 'light']) {
     const action = initialMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
     assert.equal(page.button.attributes['aria-label'], action);
     assert.equal(page.button.attributes.title, action);
+    assert.equal(page.button.attributes['data-z-tooltip-text'], action);
     assert.equal(page.icon.textContent, initialMode === 'dark' ? '◐' : '☼');
     assert.equal(page.events.length, 0);
   });
@@ -64,8 +65,10 @@ test('repeated theme changes keep visible current mode and action synchronized w
   page.button.listeners.click();
   assert.equal(page.label.textContent, 'Theme: Dark');
   assert.equal(page.button.attributes.title, 'Switch to light mode');
+  assert.equal(page.button.attributes['data-z-tooltip-text'], 'Switch to light mode');
   page.button.listeners.click();
   assert.equal(page.label.textContent, 'Theme: Light');
   assert.equal(page.button.attributes.title, 'Switch to dark mode');
+  assert.equal(page.button.attributes['data-z-tooltip-text'], 'Switch to dark mode');
   assert.equal(page.events.filter(event => event.type === 'zoorce:theme-change').length, 2);
 });
