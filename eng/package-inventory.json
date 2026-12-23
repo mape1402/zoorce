@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "repository": "mape1402/zoorce",
+  "evaluatedSourceSha": "c6c3f6c72009726ea7d1947531aa0b60c55741cb",
+  "packages": [
+    {
+      "id": "Zoorce.Web.UI",
+      "project": "src/Zoorce.Web.UI/Zoorce.Web.UI.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Abstractions",
+      "project": "src/Zoorce.Web.UI.Abstractions/Zoorce.Web.UI.Abstractions.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Charts",
+      "project": "src/Zoorce.Web.UI.Charts/Zoorce.Web.UI.Charts.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Data",
+      "project": "src/Zoorce.Web.UI.Data/Zoorce.Web.UI.Data.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.DataGrid",
+      "project": "src/Zoorce.Web.UI.DataGrid/Zoorce.Web.UI.DataGrid.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Diagrams",
+      "project": "src/Zoorce.Web.UI.Diagrams/Zoorce.Web.UI.Diagrams.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Forms",
+      "project": "src/Zoorce.Web.UI.Forms/Zoorce.Web.UI.Forms.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Foundation",
+      "project": "src/Zoorce.Web.UI.Foundation/Zoorce.Web.UI.Foundation.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Layout",
+      "project": "src/Zoorce.Web.UI.Layout/Zoorce.Web.UI.Layout.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Navigation",
+      "project": "src/Zoorce.Web.UI.Navigation/Zoorce.Web.UI.Navigation.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Realtime.SignalR",
+      "project": "src/Zoorce.Web.UI.Realtime.SignalR/Zoorce.Web.UI.Realtime.SignalR.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Theming",
+      "project": "src/Zoorce.Web.UI.Theming/Zoorce.Web.UI.Theming.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "Zoorce.Web.UI.Timelines",
+      "project": "src/Zoorce.Web.UI.Timelines/Zoorce.Web.UI.Timelines.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    }
+  ],
+  "excludedProjects": [
+    "samples/Zoorce.Sample/Zoorce.Sample.csproj",
+    "tests/Zoorce.Web.UI.Tests/Zoorce.Web.UI.Tests.csproj"
+  ],
+  "testProjects": [
+    "tests/Zoorce.Web.UI.Tests/Zoorce.Web.UI.Tests.csproj"
+  ],
+  "verificationFrameworks": [
+    "net9.0",
+    "net10.0"
+  ],
+  "testFrameworks": [
+    "net10.0"
+  ],
+  "coverage": {
+    "existingWorkflowFloor": {
+      "lines": 90,
+      "branches": null
+    },
+    "lineMinimum": 90,
+    "branchMinimum": 0,
+    "assemblies": [
+      "Zoorce.Web.UI",
+      "Zoorce.Web.UI.Abstractions",
+      "Zoorce.Web.UI.Charts",
+      "Zoorce.Web.UI.Data",
+      "Zoorce.Web.UI.DataGrid",
+      "Zoorce.Web.UI.Diagrams",
+      "Zoorce.Web.UI.Forms",
+      "Zoorce.Web.UI.Foundation",
+      "Zoorce.Web.UI.Layout",
+      "Zoorce.Web.UI.Navigation",
+      "Zoorce.Web.UI.Realtime.SignalR",
+      "Zoorce.Web.UI.Theming",
+      "Zoorce.Web.UI.Timelines"
+    ],
+    "settings": "tests/coverage.runsettings",
+    "proposalBasis": "Retain original90percent scoped line gate and identical runsettings. No original branch threshold;0means no additional branch floor. Actual baseline2858/3138lines and1121/1442branches."
+  },
+  "versionProviders": {
+    "sourceVersion": "1.5.0",
+    "preserveSourceVersion": true,
+    "publicVersionSelected": false
+  },
+  "assets": {
+    "nodeMajor": 24,
+    "lock": "package-lock.json",
+    "build": [
+      "npm",
+      "run",
+      "css:build"
+    ],
+    "javascriptTests": [
+      "npm",
+      "run",
+      "test:js"
+    ],
+    "publicSymbolPublicationOriginallyEnabled": false
+  },
+  "symbolPolicy": "retain-only",
+  "publicationEnabledByInventory": false
+}
