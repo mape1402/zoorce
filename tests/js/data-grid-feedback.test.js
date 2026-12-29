@@ -6,18 +6,21 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '../../src/Zoorce.Web.UI.DataGrid/wwwroot/js/zoorce-data-grid.js'), 'utf8');
 
-function createGrid(binding = {}) {
+function createGrid(binding = {}, loadMode = 'Pagination') {
     const requests = [];
     const handlers = new Map();
     const timers = new Map();
     const attributes = new Map();
     let nextTimer = 0;
-    const element = () => ({ hidden: false, textContent: '', append() {}, dataset: {}, addEventListener() {} });
+    const element = () => ({ hidden: false, textContent: '', children: [], append(child) { this.children.push(child); }, dataset: {}, addEventListener() {} });
     const search = element();
     search.addEventListener = (name, callback) => handlers.set(name, callback);
     const body = { ...element(), replaceChildren(fragment) { this.rows = fragment; } };
+    const advance = element();
+    advance.addEventListener = (name, callback) => handlers.set('advance', callback);
     const nodes = {
-        '[data-z-grid-config]': { textContent: JSON.stringify({ columns: [], loadMode: 'Pagination', binding }) },
+        [loadMode === 'Pagination' ? '[data-z-grid-next]' : '[data-z-grid-load-more]']: advance,
+        '[data-z-grid-config]': { textContent: JSON.stringify({ columns: [], loadMode, rowKeyField: 'id', pageSize: 2, binding }) },
         '[data-z-grid-body]': body,
         '[data-z-grid-search]': search,
         '[data-z-grid-loading]': element(),
@@ -46,7 +49,8 @@ function createGrid(binding = {}) {
     });
     window.ZoorceDataGrid.mount(root);
     return {
-        nodes, requests, attributes, body,
+        nodes, requests, attributes, body, advance,
+        nextPage: () => handlers.get('advance')(),
         search(value) { handlers.get('input')({ currentTarget: { value } }); },
         runDebounce() { const callbacks = [...timers.values()]; timers.clear(); callbacks.forEach(callback => callback()); },
         dispose: () => window.ZoorceDataGrid.dispose(root)
@@ -150,3 +154,53 @@ test('dispose prevents a late adapter response from touching the grid', async ()
     await settle();
     assert.equal(grid.body.rows, undefined);
 });
+
+for (const mode of ['Pagination', 'InfiniteScroll']) {
+    test(mode + ' leaves prerendered rows uncounted until the first successful response', async () => {
+        const grid = createGrid({}, mode);
+        const summary = grid.nodes['[data-z-grid-summary]'];
+        grid.body.rows = ['a', 'b', 'c'];
+        grid.requests[0].reject(new Error('503'));
+        await settle();
+        assert.deepEqual(grid.body.rows, ['a', 'b', 'c']);
+        assert.equal(summary.textContent, '');
+        grid.search('red');
+        grid.runDebounce();
+        grid.requests[1].resolve({ items: [{ id: 1 }, { id: 2 }], totalCount: null });
+        await settle();
+        assert.equal(summary.textContent, 'Showing 2 records');
+    });
+
+    test(mode + ' requires a successful first page after a query change and allows same-page retry', async () => {
+        const grid = createGrid({}, mode);
+        const search = value => { grid.search(value); grid.runDebounce(); };
+        const rows = () => grid.body.rows.children.map(row => row.dataset.zGridKey);
+        search('red');
+        grid.requests[1].resolve({ items: [{ id: 'red1' }, { id: 'red2' }], hasMore: true });
+        await settle();
+        search('blue');
+        grid.requests[2].reject(new Error('503'));
+        await settle();
+        assert.deepEqual(rows(), ['red1', 'red2']);
+        assert.ok(grid.advance.disabled || grid.advance.hidden);
+        grid.nextPage();
+        assert.equal(grid.requests.length, 3);
+        search('blue');
+        assert.equal(grid.requests[3].options.query.page, 1);
+        grid.requests[3].resolve({ items: [{ id: 'blue1' }, { id: 'blue2' }], hasMore: true });
+        await settle();
+        assert.equal(grid.advance.disabled || grid.advance.hidden, false);
+        grid.nextPage();
+        grid.requests[4].reject(new Error('503'));
+        await settle();
+        assert.equal(grid.advance.disabled || grid.advance.hidden, false);
+        grid.nextPage();
+        assert.equal(grid.requests[4].options.query.page, 2);
+        assert.equal(grid.requests[5].options.query.page, 2);
+        grid.requests[5].resolve({ items: [{ id: 'blue3' }], totalCount: 3 });
+        await settle();
+        assert.deepEqual(rows(), mode === 'Pagination' ? ['blue3'] : ['blue1', 'blue2', 'blue3']);
+        assert.equal(grid.nodes['[data-z-grid-summary]'].textContent,
+            mode === 'Pagination' ? 'Showing 1 of 3' : 'Showing 3 loaded of 3');
+    });
+}

@@ -26,6 +26,7 @@
             this.hasMore = false;
             this.totalCount = null;
             this.items = [];
+            this.hasLoaded = false;
             this.pendingUpdates = 0;
             this.hasUserScrolled = false;
             this.renderFrame = 0;
@@ -65,6 +66,7 @@
                 window.clearTimeout(this.searchTimer);
                 this.requestController?.abort();
                 this.requestController = null;
+                if (value !== this.search) this.resetNavigation();
                 this.search = value;
                 this.searchPending = true;
                 this.setLoading(true, value ? "Searching…" : "Loading records…");
@@ -76,6 +78,7 @@
             this.root.querySelectorAll("[data-z-grid-sort]").forEach(button => button.addEventListener("click", () => {
                 const field = button.dataset.zGridSort;
                 this.descending = this.sort === field ? !this.descending : false;
+                this.resetNavigation();
                 this.sort = field;
                 this.root.querySelectorAll("[data-z-grid-sort]").forEach(candidate => candidate.setAttribute("aria-sort", candidate.dataset.zGridSort === field ? this.descending ? "descending" : "ascending" : "none"));
                 this.load(1, { reset: true });
@@ -133,12 +136,19 @@
             if (remaining <= Number(this.configuration.prefetchThreshold ?? 144)) this.requestNext();
         }
 
+        resetNavigation() {
+            // Retained rows still describe the last result, but its cursor belongs to a different query.
+            this.page = 1;
+            this.hasMore = false;
+        }
+
         requestNext() {
             if (this.configuration.loadMode !== "InfiniteScroll" || !this.hasMore || this.requestController) return;
             this.load(this.page + 1, { append: true });
         }
 
         async load(page, { append = false, reset = false } = {}) {
+            if (page > this.page && !this.hasMore) return;
             if (this.disposed || this.searchPending || (append && this.requestController)) return;
             this.requestController?.abort();
             this.requestController = new AbortController();
@@ -159,9 +169,10 @@
                     this.items = received;
                     if (reset && this.viewport) this.viewport.scrollTop = 0;
                 }
+                this.hasLoaded = true;
                 this.page = page;
                 this.hasMore = Boolean(result.hasMore);
-                this.totalCount = Number.isFinite(Number(result.totalCount)) ? Number(result.totalCount) : null;
+                this.totalCount = result.totalCount != null && Number.isFinite(Number(result.totalCount)) ? Number(result.totalCount) : null;
                 this.renderRows(true);
                 this.updateControls();
                 this.setState("");
@@ -238,6 +249,10 @@
             if (this.previous) this.previous.disabled = this.page <= 1;
             if (this.next) this.next.disabled = !this.hasMore;
             if (this.summary) {
+                if (!this.hasLoaded && !this.items.length) {
+                    this.summary.textContent = "";
+                    return;
+                }
                 const visible = this.items.length;
                 this.summary.textContent = this.totalCount === null
                     ? `Showing ${visible} records`
